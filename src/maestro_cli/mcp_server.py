@@ -11,6 +11,7 @@ See https://modelcontextprotocol.io and ``docs/PROTOCOL-ROADMAP.md``.
 """
 from __future__ import annotations
 
+import importlib.metadata
 import json
 from pathlib import Path
 from typing import Any
@@ -613,11 +614,27 @@ def create_plan(description: str) -> str:
 # Entry point
 # ---------------------------------------------------------------------------
 
+def _installed_mcp_version() -> str | None:
+    """Return the installed ``mcp`` distribution version, or None if absent."""
+    try:
+        return importlib.metadata.version("mcp")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
 def main() -> None:
     """Run the MCP server (stdio transport by default)."""
     if not _HAS_MCP:
-        print("[maestro] error: MCP SDK not installed.")
-        print("  Install with: pip install maestro-ai-cli[mcp]")
+        installed = _installed_mcp_version()
+        if installed is None:
+            print("[maestro] error: MCP SDK not installed.")
+            print("  Install with: pip install maestro-ai-cli[mcp]")
+        else:
+            # mcp 2.x renamed FastMCP (and changed other APIs), so the import
+            # fails even though an SDK is installed.
+            print(f"[maestro] error: MCP SDK {installed} is installed but not supported.")
+            print("  maestro's MCP server needs mcp>=1.30,<2.")
+            print("  Install with: pip install \"mcp>=1.30,<2\"")
         raise SystemExit(1)
     mcp.run(transport="stdio")
 
