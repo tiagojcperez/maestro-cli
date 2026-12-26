@@ -13,6 +13,14 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
+## [2.5.6] — 2026-12-26
+
+### Fixed
+- **`maestro mcp-server` failed on fresh installs.** The `[mcp]` extra had only a lower bound, so `pip install maestro-ai-cli[mcp]` resolved `mcp` 2.x. That release renamed `FastMCP` to `MCPServer` and changed other APIs, so the server's import failed and `maestro mcp-server` exited with "MCP SDK not installed". The extra is now capped at `mcp>=1.30.0,<2`. Migrating to the 2.x API is tracked separately.
+- **Clearer error when an unsupported MCP SDK is installed.** `maestro mcp-server` now names the installed version and the supported range (`mcp>=1.30,<2`) instead of claiming the SDK is missing.
+
+---
+
 ## [2.5.5] — 2026-12-26
 
 ### Security
