@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maestro-ai-cli"
-version = "2.5.4"
+version = "2.5.5"
 description = "CLI orchestrator for multi-step AI execution plans (Codex, Claude, Gemini, Copilot, Qwen, Ollama, Llama)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -55,7 +55,7 @@ agui = [
   "ag-ui-protocol>=0.1.14",
 ]
 mcp = [
-  "mcp>=1.26.0",
+  "mcp>=1.30.0",
 ]
 otel = [
   "opentelemetry-api>=1.20.0",
@@ -113,3 +113,12 @@ warn_unused_configs = true
 
 # Full strict coverage — all 61 source modules.
 files = ["src/maestro_cli/"]
+
+# mcp>=1.30 reaches rpds-py through jsonschema -> referencing, and rpds-py ships
+# .pyi stubs written in PEP 695 type-parameter syntax, which mypy cannot parse
+# while it targets python_version 3.11. Stubs are always followed, so skipping
+# rpds itself does not help: cut the chain at the two .py packages that import
+# it. maestro_cli imports none of them directly; they are mcp's internals.
+[[tool.mypy.overrides]]
+module = ["jsonschema", "jsonschema.*", "referencing", "referencing.*"]
+follow_imports = "skip"

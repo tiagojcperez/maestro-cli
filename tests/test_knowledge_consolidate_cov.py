@@ -479,7 +479,8 @@ def test_compact_fallback_drops_records_below_min_confidence(
         insight="fresh strong insight",
         confidence=0.9,
         occurrences=3,
-        last_seen="2026-05-30T00:00:00+00:00",
+        # Must stay fresh: a fixed date decays below the floor months later.
+        last_seen=datetime.now(timezone.utc).isoformat(),
     )
     _write_jsonl(path, [doomed, keeper])
 
