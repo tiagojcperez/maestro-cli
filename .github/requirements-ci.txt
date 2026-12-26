@@ -37,7 +37,7 @@ textual==8.0.2
 fastapi==0.115.12
 uvicorn==0.34.0
 ag-ui-protocol==0.1.19
-mcp==1.26.0
+mcp==1.30.0
 opentelemetry-api==1.42.1
 opentelemetry-sdk==1.42.1
 opentelemetry-exporter-otlp==1.42.1
