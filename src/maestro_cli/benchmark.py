@@ -693,7 +693,9 @@ def _benchmark_replan_novelty(config: BenchmarkConfig, base_dir: Path) -> Benchm
 
 
 def _seed_guidance_bridge(sample_dir: Path) -> None:
-    now = "2026-04-09T00:00:00+00:00"
+    # Knowledge confidence decays with age, so a fixed date made this scenario
+    # stop producing guidance a few months after it was written.
+    now = datetime.now(timezone.utc).isoformat()
     store_knowledge(
         "benchmark-replan",
         sample_dir,

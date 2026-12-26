@@ -5,7 +5,7 @@
   ██   ██ ██  ██ ██        ██   ██   ██ ██  ██  ██
   ██   ██ ██  ██ ██████ ████    ██   ██  ██  ████
 
-  Maestro CLI -- Version 2.5.4
+  Maestro CLI -- Version 2.5.5
   CLI orchestrator for multi-step AI execution plans
 ```
 
@@ -461,7 +461,7 @@ For Windows-specific pitfalls, see [docs/PITFALLS.md](docs/PITFALLS.md).
 
 See [CHANGELOG.md](CHANGELOG.md) for full release history and [docs/ROADMAP.md](docs/ROADMAP.md) for planned features.
 
-**Current repo state**: `v2.5.4` is the latest release — **parameter-scoped tool grants**: `allowed_tools` entries like `Bash(git *)` or `Write(src/*)` are now *enforced* (natively via Claude's `--allowedTools`, plus post-hoc verification of the observed tool-call stream on every engine that exposes one), with a new `on_grant_violation: warn|fail` gate, a `tool_grant_violation` event, and a `has_scoped_tools` policy field. Also: `context_mode: codebase_map`/`scip` now work standalone (without `context_from`), and CI tooling is pinned via a Dependabot-maintained constraints file. Builds on `v2.5.3` (estimate, hardware-aware routing, scip, FTS5 selective) and `v2.5.2`/`v2.5.1` (FTS5 knowledge ranking, `codebase_map`). 7 engines, **11 context modes**, SQLite-backed memory, and ~13.6K tests in the latest full-suite run.
+**Current repo state**: `v2.5.5` is the latest release — a security-maintenance patch: the `[mcp]` extra now requires `mcp>=1.30.0` (clears the published MCP Python SDK advisories; maestro's own MCP server uses the unaffected stdio transport), and CI pins move to `mcp` 1.30.0 and OpenTelemetry 1.46.2. It follows `v2.5.4` — **parameter-scoped tool grants**: `allowed_tools` entries like `Bash(git *)` or `Write(src/*)` are now *enforced* (natively via Claude's `--allowedTools`, plus post-hoc verification of the observed tool-call stream on every engine that exposes one), with a new `on_grant_violation: warn|fail` gate, a `tool_grant_violation` event, and a `has_scoped_tools` policy field. Also: `context_mode: codebase_map`/`scip` now work standalone (without `context_from`), and CI tooling is pinned via a Dependabot-maintained constraints file. Builds on `v2.5.3` (estimate, hardware-aware routing, scip, FTS5 selective) and `v2.5.2`/`v2.5.1` (FTS5 knowledge ranking, `codebase_map`). 7 engines, **11 context modes**, SQLite-backed memory, and ~13.6K tests in the latest full-suite run.
 
 ## Requirements
 

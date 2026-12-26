@@ -13,6 +13,21 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
+## [2.5.5] — 2026-12-26
+
+### Security
+- **`[mcp]` extra now requires `mcp>=1.30.0`** (was `>=1.26.0`), so installs can no longer resolve an MCP Python SDK release affected by the published advisories (session/principal checks and Host/Origin validation in the HTTP and WebSocket transports, OAuth credential routing, cross-origin redirects, `$ref` fetching, unbounded StreamableHTTP sessions). Maestro's own MCP server (`maestro mcp-server`) runs on the stdio transport, which those advisories do not cover, so existing setups were not exposed through Maestro; the bump keeps user environments off the vulnerable range.
+- **CI pins** in `.github/requirements-ci.txt`: `mcp` 1.26.0 → 1.30.0 and `opentelemetry-api`/`-sdk`/`-exporter-otlp` 1.42.1 → 1.46.2 (fixes the `traceparent`/`tracestate` parsing DoS advisories). Clears all open Dependabot alerts.
+
+### Changed
+- **CI hardening carried since 2.5.4**: every GitHub Action is pinned to a commit SHA and kept current by grouped Dependabot PRs (now `actions/checkout` v7.0.1, `actions/setup-python` v7.0.0, `codeql-action` v4.38.0, `pypi-publish` v1.14.2); the pinned `pytest` moved to 9.0.3 (GHSA tmpdir handling); Codacy no longer scans `.github/`, and a flaky timing test was stabilised.
+- **mypy config**: `jsonschema` / `referencing` are skipped (`follow_imports = "skip"`). `mcp>=1.30` reaches `rpds-py` through them, and its `.pyi` stubs use PEP 695 syntax that mypy cannot parse at `python_version = 3.11`. maestro_cli imports none of the three directly.
+
+### Fixed
+- **`replan_guidance` benchmark stopped producing guidance** — the scenario seeded its knowledge records with a fixed date (`2026-04-09`). Knowledge confidence decays with age, so months later the records no longer counted and `test_phase3_cases_return_metrics` failed (`saved_simulations == 0`). It now seeds with the current time. The same fixed-date decay broke `test_compact_fallback_drops_records_below_min_confidence`, whose "fresh" record was pinned to `2026-05-30`; it now uses the current time too.
+
+---
+
 ## [2.5.4] — 2026-06-09
 
 ### Added
