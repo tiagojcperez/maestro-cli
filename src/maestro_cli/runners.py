@@ -3451,6 +3451,13 @@ def _build_claude_command(context: EngineCommandContext) -> tuple[list[str], boo
     claude_args = _normalize_claude_args(plan.defaults.claude.args + task.args)
     claude_args = _apply_execution_profile("claude", claude_args, context.execution_profile)
     cmd += claude_args
+    # --disallowedTools, --allowedTools, --mcp-config and --add-dir take
+    # several values and consume every argument up to the next option, so a
+    # prompt right after one of them became a tool name (or a config path)
+    # and the CLI got no prompt. "--" ends the options; skip it when the
+    # plan's args already end them.
+    if "--" not in claude_args:
+        cmd.append("--")
     cmd.append(context.prompt_text)
     return cmd, False
 

@@ -666,6 +666,60 @@ tasks:
         # Without allowed_tools and without strict edit_policy, no --disallowedTools
         assert "--disallowedTools" not in cmd
 
+    def test_prompt_follows_end_of_options(self, tmp_path: Path) -> None:
+        # --disallowedTools takes several values: without "--" the CLI read
+        # the prompt as one more tool name and ran with no prompt.
+        plan_file = _write_plan(tmp_path, """\
+version: 1
+name: test-plan
+tasks:
+  - id: t1
+    engine: claude
+    prompt: "Do something"
+    allowed_tools: [Read, Grep]
+""")
+        plan = load_plan(plan_file)
+        cmd, _shell = build_command(plan, plan.tasks[0], tmp_path)
+        assert isinstance(cmd, list)
+        assert cmd[-1].endswith("Do something")
+        assert cmd[-2] == "--"
+        assert cmd.index("--disallowedTools") < cmd.index("--")
+        assert cmd.count("--") == 1
+
+    def test_scoped_grants_also_end_options(self, tmp_path: Path) -> None:
+        plan_file = _write_plan(tmp_path, """\
+version: 1
+name: test-plan
+tasks:
+  - id: t1
+    engine: claude
+    prompt: "Do something"
+    allowed_tools: [Read, "Bash(git *)"]
+""")
+        plan = load_plan(plan_file)
+        cmd, _shell = build_command(plan, plan.tasks[0], tmp_path)
+        assert isinstance(cmd, list)
+        assert cmd[-2] == "--"
+        assert cmd.index("--allowedTools") < cmd.index("--")
+
+    def test_args_that_end_options_are_not_doubled(self, tmp_path: Path) -> None:
+        plan_file = _write_plan(tmp_path, """\
+version: 1
+name: test-plan
+tasks:
+  - id: t1
+    engine: claude
+    prompt: "Do something"
+    allowed_tools: [Read]
+    args: ["--add-dir", "docs", "--"]
+""")
+        plan = load_plan(plan_file)
+        cmd, _shell = build_command(plan, plan.tasks[0], tmp_path)
+        assert isinstance(cmd, list)
+        assert cmd.count("--") == 1
+        assert cmd[-2] == "--"
+        assert cmd[-1].endswith("Do something")
+
 
 # ---------------------------------------------------------------------------
 # TestCodexSandbox
