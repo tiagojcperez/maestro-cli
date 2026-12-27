@@ -582,7 +582,9 @@ class TestApplyDecay:
 
 class TestInsightKey:
     def test_deterministic(self) -> None:
-        assert _insight_key("hello world") == _insight_key("hello world")
+        first = _insight_key("hello world")
+        second = _insight_key("hello world")
+        assert first == second
 
     def test_different_inputs(self) -> None:
         assert _insight_key("hello") != _insight_key("goodbye")
@@ -950,7 +952,9 @@ class TestInsightKeyEdgeCases:
     def test_unicode_deterministic(self) -> None:
         """Same Unicode input produces same key."""
         s = "日本語テスト 🔧 émojis"
-        assert _insight_key(s) == _insight_key(s)
+        first = _insight_key(s)
+        second = _insight_key(s)
+        assert first == second
 
 
 # ---------------------------------------------------------------------------

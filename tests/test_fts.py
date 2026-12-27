@@ -24,7 +24,9 @@ class TestFts5Available:
 
     def test_result_is_cached(self) -> None:
         # Two calls must agree (the probe is memoised in a module global).
-        assert fts5_available() == fts5_available()
+        first = fts5_available()
+        second = fts5_available()
+        assert first == second
 
 
 class TestFtsEnabled:

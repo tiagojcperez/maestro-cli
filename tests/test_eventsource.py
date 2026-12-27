@@ -41,7 +41,9 @@ class TestComputeEventHash:
     def test_deterministic(self) -> None:
         ev = {"event": "run_start", "ts": "t1"}
         prev = "0" * 16
-        assert compute_event_hash(ev, prev) == compute_event_hash(ev, prev)
+        first = compute_event_hash(ev, prev)
+        second = compute_event_hash(dict(ev), prev)
+        assert first == second
 
     def test_different_payload_different_hash(self) -> None:
         prev = "0" * 16
@@ -297,7 +299,10 @@ class TestComputeArtefactHash:
     def test_deterministic(self, tmp_path: Path) -> None:
         f = tmp_path / "test.log"
         f.write_text("same content", encoding="utf-8")
-        assert compute_artefact_hash(f) == compute_artefact_hash(f)
+        first = compute_artefact_hash(f)
+        second = compute_artefact_hash(f)
+        assert first is not None
+        assert first == second
 
     def test_different_content_different_hash(self, tmp_path: Path) -> None:
         f1 = tmp_path / "a.log"
@@ -795,7 +800,9 @@ class TestOutputEnvelope:
     def test_compute_output_hash_same_input_same_hash(self) -> None:
         from maestro_cli.eventsource import compute_output_hash
         text = "some output from the task\nwith multiple lines"
-        assert compute_output_hash(text) == compute_output_hash(text)
+        first = compute_output_hash(text)
+        second = compute_output_hash(str(text))
+        assert first == second
 
     def test_compute_output_hash_different_input_different_hash(self) -> None:
         from maestro_cli.eventsource import compute_output_hash
