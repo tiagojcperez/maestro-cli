@@ -172,7 +172,7 @@ def _build_improve_plan(
 _LESSON_DECAY_HALF_LIFE_DAYS = 30.0
 
 
-_FIX_LINE_RE = re.compile(r"^FIX:\s*(.+)$", re.MULTILINE)
+_FIX_LINE_RE = re.compile(r"^FIX:\s*(\S.*)$", re.MULTILINE)
 
 
 def _truncate_iteration_excerpt(

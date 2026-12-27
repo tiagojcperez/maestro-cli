@@ -13,6 +13,12 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Regular expressions that could backtrack for seconds or minutes on long input now run in linear time.** SonarCloud flagged 18 of them (rule S8786). The two worst: the context compactor's pytest-block pattern took 55 s on a line of 4,000 `=` signs, and the C `typedef` symbol pattern took 75 s on 3,000 spaces. Both now take under a millisecond. The fixes cover context compaction, `when:` expressions, contract test counts, the version parsing in `maestro doctor --full`, structural symbol extraction (Java, C), skill frontmatter, batch output parsing, worktree conflict reporting, `watch` FIX summaries and model-family grouping in the cache. Results are unchanged. Each rewrite was compared with the pattern it replaces on seeded random input, and the `when:` parser on every short string.
+- **The web UI's shutdown hook runs even when the server stops on an error** (Sonar S9152).
+
 ## [2.5.8] — 2026-12-27
 
 Model catalogue refresh for the two priority engines, Claude and Codex, checked on 2026-12-27 against Anthropic's and OpenAI's model and pricing pages, the Claude Code model docs, and the Codex CLI source (`rust-v0.180.0`).

@@ -43,7 +43,7 @@ class PlanPipelineStatus:
 
     @property
     def summary(self) -> dict[str, int]:
-        counts: dict[str, int] = {state: 0 for state in _PIPELINE_STATES}
+        counts: dict[str, int] = dict.fromkeys(_PIPELINE_STATES, 0)
         for task in self.tasks:
             counts[task.state] = counts.get(task.state, 0) + 1
         return counts
