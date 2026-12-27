@@ -13,6 +13,20 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
+## [2.5.7] — 2026-12-27
+
+### Added
+- **MCP Python SDK 2.x support.** `maestro mcp-server` now runs on both SDK majors: `[mcp]` accepts `mcp>=1.30.0,<3`. It imports `MCPServer` from `mcp.server.mcpserver` (2.x) and falls back to `FastMCP` (1.x). The decorators and `run()` it uses have the same signatures in both, so the 12 tools, 8 resources and 3 prompts are unchanged. On 2.x the SDK's default resource-parameter security (rejecting path traversal, absolute paths and null bytes) now also applies to the `maestro://` resource templates.
+- **Protocol-level test.** `tests/test_mcp_server.py::TestStdioProtocol` starts the server as a subprocess and drives it over stdio JSON-RPC as a client would: `initialize`, then list tools, prompts, resources and resource templates, then a real `tools/call`. Until now no test exercised the SDK registration, which is how the 2.x break reached users unnoticed.
+
+### Security
+- **Resource IDs are confined to the run root on every SDK major.** `maestro://runs/{run_id}/…` and `…/tasks/{task_id}/…` now refuse an ID that is not a single path component (`..`, `/`, `\`). On mcp 1.x, which does not reject traversal in resource parameters, `maestro://runs/../manifest` resolved one level above `.maestro-runs/` and served `<project root>/run_manifest.json` if one existed. A `\` in a task ID could also escape on Windows. mcp 2.x already rejected both; the handlers now check for themselves.
+
+### Changed
+- **CI covers both majors.** The CI pin moves to `mcp` 2.4.1, which is what fresh installs resolve. A new `test (mcp 1.x floor)` job runs the MCP server tests against `mcp` 1.30.0.
+
+---
+
 ## [2.5.6] — 2026-12-26
 
 ### Fixed

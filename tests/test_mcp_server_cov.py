@@ -479,16 +479,16 @@ class TestMain:
     ) -> None:
         from maestro_cli import mcp_server
 
-        # mcp 2.x is installed but its import failed (FastMCP was renamed):
-        # the message must say "unsupported", not "not installed".
+        # An SDK is installed but neither server class imported (a version
+        # outside the supported range): say "unsupported", not "not installed".
         monkeypatch.setattr(mcp_server, "_HAS_MCP", False)
-        monkeypatch.setattr(mcp_server, "_installed_mcp_version", lambda: "2.4.1")
+        monkeypatch.setattr(mcp_server, "_installed_mcp_version", lambda: "3.0.0")
         with pytest.raises(SystemExit) as exc:
             mcp_server.main()
         assert exc.value.code == 1
         out = capsys.readouterr().out
-        assert "MCP SDK 2.4.1 is installed but not supported" in out
-        assert "mcp>=1.30,<2" in out
+        assert "MCP SDK 3.0.0 is installed but not supported" in out
+        assert "mcp>=1.30,<3" in out
         assert "not installed" not in out
 
     def test_installed_mcp_version_reports_absent_package(
@@ -507,7 +507,7 @@ class TestMain:
     def test_installed_mcp_version_reports_installed_package(self) -> None:
         from maestro_cli import mcp_server
 
-        # mcp is installed in CI (the [mcp] extra), pinned below 2.
+        # mcp is installed in CI (the [mcp] extra), inside the supported range.
         version = mcp_server._installed_mcp_version()
         assert version is not None
-        assert version.split(".")[0] == "1"
+        assert version.split(".")[0] in {"1", "2"}

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maestro-ai-cli"
-version = "2.5.6"
+version = "2.5.7"
 description = "CLI orchestrator for multi-step AI execution plans (Codex, Claude, Gemini, Copilot, Qwen, Ollama, Llama)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -55,7 +55,7 @@ agui = [
   "ag-ui-protocol>=0.1.14",
 ]
 mcp = [
-  "mcp>=1.30.0,<2",
+  "mcp>=1.30.0,<3",
 ]
 otel = [
   "opentelemetry-api>=1.20.0",

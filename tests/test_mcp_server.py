@@ -1475,3 +1475,174 @@ class TestDoctorExtended:
         valid_statuses = {"ok", "warn", "error", "info"}
         for item in results:
             assert item["status"] in valid_statuses
+
+
+# ---------------------------------------------------------------------------
+# Real protocol: JSON-RPC over stdio, against whichever SDK major is installed
+# ---------------------------------------------------------------------------
+
+_PROTOCOL_PLAN = """\
+version: 1
+name: proto-plan
+tasks:
+  - id: hello
+    command: ["echo", "hi"]
+"""
+
+
+class TestStdioProtocol:
+    """Drive `python -m maestro_cli.mcp_server` the way an MCP client does.
+
+    Runs against the SDK major installed in the environment (mcp 2.x in the
+    main CI matrix, mcp 1.x in the CI mcp-1.x job), so a renamed class or a
+    changed registration API fails here instead of on a user's machine.
+    """
+
+    def _exchange(self, tmp_path: Path, requests: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
+        import subprocess
+        import sys
+        import threading
+
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "maestro_cli.mcp_server"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            cwd=tmp_path,
+        )
+        # Never let a hung server hang the suite.
+        watchdog = threading.Timer(60.0, proc.kill)
+        watchdog.start()
+        assert proc.stdin is not None and proc.stdout is not None
+        responses: dict[int, dict[str, Any]] = {}
+        try:
+            init = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": {},
+                    "clientInfo": {"name": "maestro-tests", "version": "0"},
+                },
+            }
+            proc.stdin.write(json.dumps(init) + "\n")
+            proc.stdin.flush()
+            first = json.loads(proc.stdout.readline())
+            responses[first["id"]] = first
+            proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+            for request in requests:
+                proc.stdin.write(json.dumps(request) + "\n")
+            proc.stdin.flush()
+            while len(responses) < len(requests) + 1:
+                line = proc.stdout.readline()
+                if not line:
+                    break
+                message = json.loads(line)
+                if "id" in message:
+                    responses[message["id"]] = message
+            proc.stdin.close()
+            proc.wait(timeout=30)
+        finally:
+            watchdog.cancel()
+            if proc.poll() is None:
+                proc.kill()
+            proc.stdout.close()
+            if proc.stderr is not None:
+                proc.stderr.close()
+        return responses
+
+    def test_initialize_lists_and_calls_over_stdio(self, tmp_path: Path) -> None:
+        pytest.importorskip("mcp")
+        plan = _write_plan(tmp_path, _PROTOCOL_PLAN)
+        responses = self._exchange(
+            tmp_path,
+            [
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                {"jsonrpc": "2.0", "id": 3, "method": "prompts/list"},
+                {"jsonrpc": "2.0", "id": 4, "method": "resources/list"},
+                {"jsonrpc": "2.0", "id": 5, "method": "resources/templates/list"},
+                {
+                    "jsonrpc": "2.0",
+                    "id": 6,
+                    "method": "tools/call",
+                    "params": {"name": "validate_plan", "arguments": {"plan_path": str(plan)}},
+                },
+            ],
+        )
+
+        assert responses[1]["result"]["serverInfo"]["name"] == "maestro-cli"
+
+        tools = {tool["name"] for tool in responses[2]["result"]["tools"]}
+        assert len(tools) == 12
+        assert {"validate_plan", "audit_plan", "doctor", "run_plan_tool"} <= tools
+
+        prompts = {prompt["name"] for prompt in responses[3]["result"]["prompts"]}
+        assert prompts == {"debug_run", "review_plan", "create_plan"}
+
+        resources = {resource["uri"] for resource in responses[4]["result"]["resources"]}
+        assert resources == {"maestro://runs", "maestro://plans"}
+        templates = {t["uriTemplate"] for t in responses[5]["result"]["resourceTemplates"]}
+        assert len(templates) == 6
+        assert "maestro://runs/{run_id}/manifest" in templates
+
+        call = responses[6]["result"]
+        assert call.get("isError") is not True
+        text = "".join(part.get("text", "") for part in call["content"])
+        payload = call.get("structuredContent") or json.loads(text)
+        assert payload["valid"] is True
+        assert payload["name"] == "proto-plan"
+        assert payload["task_ids"] == ["hello"]
+
+
+class TestResourceIdConfinement:
+    """Run and task IDs from resource URIs must not walk out of the run root.
+
+    mcp 2.x rejects traversal in resource parameters itself; mcp 1.x does not,
+    so the handlers have to.
+    """
+
+    @pytest.mark.parametrize("bad", ["", ".", "..", "a/b", "a\\b", "../x", "..\\x"])
+    def test_is_plain_name_rejects_paths(self, bad: str) -> None:
+        from maestro_cli.mcp_server import _is_plain_name
+
+        assert _is_plain_name(bad) is False
+
+    @pytest.mark.parametrize("good", ["20260320_test", "task-a", "matrix@os=linux", "a.b"])
+    def test_is_plain_name_accepts_ids(self, good: str) -> None:
+        from maestro_cli.mcp_server import _is_plain_name
+
+        assert _is_plain_name(good) is True
+
+    def test_dotdot_run_id_does_not_reach_the_parent_of_the_run_root(
+        self, tmp_path: Path, monkeypatch: Any
+    ) -> None:
+        from maestro_cli.mcp_server import _find_run, read_manifest
+
+        (tmp_path / ".maestro-runs").mkdir()
+        # The file a traversal would have served: <project root>/run_manifest.json
+        (tmp_path / "run_manifest.json").write_text('{"leaked": true}', encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+
+        assert _find_run("..") is None
+        result = json.loads(read_manifest(".."))
+        assert "leaked" not in result
+        assert result == {"error": "Run '..' not found"}
+
+    @pytest.mark.parametrize("bad_task", ["..\\secret", "../secret", ".."])
+    def test_task_id_with_separators_is_refused(
+        self, tmp_path: Path, monkeypatch: Any, bad_task: str
+    ) -> None:
+        from maestro_cli.mcp_server import read_task_log, read_task_result
+
+        run_dir = _write_run(tmp_path)
+        (run_dir.parent / "secret.log").write_text("leaked", encoding="utf-8")
+        (run_dir.parent / "secret.result.json").write_text('{"leaked": true}', encoding="utf-8")
+        monkeypatch.setattr("maestro_cli.mcp_server._find_run", lambda rid, rr=None: run_dir)
+
+        assert read_task_log(run_dir.name, bad_task) == f"No log for task '{bad_task}'"
+        assert json.loads(read_task_result(run_dir.name, bad_task)) == {
+            "error": f"No result for task '{bad_task}'"
+        }
