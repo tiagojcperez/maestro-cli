@@ -59,8 +59,10 @@ class SkillRecommendation:
         }
 
 
+# Spaces before each newline only; blank lines that open the block stay in the
+# group and are skipped by the parser.
 _FRONTMATTER_RE = re.compile(
-    r"\A---\s*\n(.*?)\n---\s*\n",
+    r"\A---[^\S\n]*\n(.*?)\n---[^\S\n]*\n",
     re.DOTALL,
 )
 _QUERY_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_./-]*", re.IGNORECASE)

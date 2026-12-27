@@ -105,11 +105,28 @@ def _resolve_model_for_engine(engine: str, model: str | None) -> str | None:
     return model
 
 
+_ASCII_LOWER = "abcdefghijklmnopqrstuvwxyz"
+_ASCII_DIGITS = "0123456789"
+
+
+def _strip_version_suffix(token: str) -> str:
+    """Drop a trailing ``<digits><letters>`` version suffix (``gpt-4o`` -> ``gpt-``).
+
+    String operations instead of a regex: an unanchored ``\\d+[a-z]*$``
+    backtracks quadratically on long digit runs (Sonar S8786).
+    """
+    without_letters = token.rstrip(_ASCII_LOWER)
+    stem = without_letters.rstrip(_ASCII_DIGITS)
+    if stem == without_letters:
+        return token
+    return stem
+
+
 def _stem_model_family(model: str) -> str:
     token = model.strip().lower().split(":", 1)[0]
     token = token.rsplit("/", 1)[-1]
     token = re.sub(r"[^a-z0-9]+", "-", token)
-    token = re.sub(r"-?\d+(?:[a-z]+)?$", "", token).strip("-")
+    token = _strip_version_suffix(token).strip("-")
     return token or model.strip().lower()
 
 

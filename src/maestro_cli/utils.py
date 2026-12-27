@@ -161,7 +161,7 @@ def render_template(text: str, variables: dict[str, str]) -> str:
 # Structured context extraction (Feature 3 — deterministic, zero LLM cost)
 # ---------------------------------------------------------------------------
 
-_GIT_STATUS_FILE_RE = re.compile(r"^\s*[MADRCU?!]{1,2}\s+(.+)$")
+_GIT_STATUS_FILE_RE = re.compile(r"^\s*[MADRCU?!]{1,2}\s+(\S.*)$")
 _GIT_DIFF_FILE_RE = re.compile(r"^(?:\+\+\+|---)\s+[ab]/(.+)$")
 _ERROR_RE = re.compile(r"(?:error|exception|traceback|fail(?:ed|ure))", re.IGNORECASE)
 _WARNING_RE = re.compile(r"(?:warn(?:ing)?)", re.IGNORECASE)
@@ -410,7 +410,36 @@ def build_reduce_prompt(summaries: dict[str, str]) -> str:
 # Conditional execution (when expressions)
 # ---------------------------------------------------------------------------
 
-_WHEN_RE = re.compile(r"^(.+?)\s*(==|!=)\s*(.+)$")
+_WHEN_OPERATORS = ("==", "!=")
+
+
+def _split_when_expression(text: str) -> tuple[str, str, str] | None:
+    """Split stripped *text* into ``(left, operator, right)``, or return None.
+
+    Linear-time equivalent of ``re.match(r"^(.+?)\\s*(==|!=)\\s*(.+)$", text)``,
+    which backtracks quadratically on long runs of spaces. The split is at the
+    first ``==`` or ``!=`` that leaves a non-empty left side. The left side
+    must stay on the first line, the right side must reach the end with no
+    newline, and whitespace (newlines included) on either side of the
+    operator belongs to neither side.
+    """
+    length = len(text)
+    # ws_end[i]: index of the first non-whitespace character at or after i.
+    ws_end = [length] * (length + 1)
+    for i in range(length - 1, -1, -1):
+        ws_end[i] = ws_end[i + 1] if text[i].isspace() else i
+    last_newline = text.rfind("\n")
+    for left_end in range(1, length):
+        if text[left_end - 1] == "\n":
+            return None
+        op_at = ws_end[left_end]
+        operator = text[op_at:op_at + 2]
+        if operator not in _WHEN_OPERATORS:
+            continue
+        right_at = ws_end[op_at + 2]
+        if last_newline < right_at < length:
+            return text[:left_end], operator, text[right_at:]
+    return None
 
 
 def evaluate_when_condition(
@@ -434,13 +463,13 @@ def evaluate_when_condition(
         ValueError: If the rendered expression doesn't match ``<left> <op> <right>``.
     """
     rendered = render_template(expression, variables)
-    m = _WHEN_RE.match(rendered.strip())
-    if not m:
+    parts = _split_when_expression(rendered.strip())
+    if parts is None:
         raise ValueError(f"Invalid when expression: {rendered!r}")
 
-    left = m.group(1).strip()
-    op = m.group(2)
-    right = m.group(3).strip()
+    left = parts[0].strip()
+    op = parts[1]
+    right = parts[2].strip()
 
     if op == "==":
         return left == right, rendered

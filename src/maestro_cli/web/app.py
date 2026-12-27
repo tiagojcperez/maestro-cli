@@ -45,8 +45,10 @@ def _cors_kwargs() -> dict[str, Any]:
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
-    yield
-    shutdown_active_runs()
+    try:
+        yield
+    finally:
+        shutdown_active_runs()
 
 
 def create_app(

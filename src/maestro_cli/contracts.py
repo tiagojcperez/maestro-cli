@@ -20,7 +20,8 @@ _SQL_TABLE_RE = re.compile(
     r"\b(?:CREATE|ALTER)\s+TABLE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?[`\"]?([A-Za-z0-9_.-]+)",
     re.IGNORECASE,
 )
-_HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$")
+# One whitespace, then the rest of the line; callers strip the group.
+_HEADING_RE = re.compile(r"^#{1,6}\s(.+)$")
 
 
 def normalize_task_contract(
@@ -363,9 +364,13 @@ def _normalize_test_manifest(producer_task_id: str, body: str) -> TaskContract:
             total = passed + failed + skipped
     else:
         # Parse plain text like "10 passed, 2 failed" or "passed: 10, failed: 2"
-        passed_m = re.search(r"(\d+)\s+passed", body, re.IGNORECASE)
-        failed_m = re.search(r"(\d+)\s+(?:failed|error)", body, re.IGNORECASE)
-        skipped_m = re.search(r"(\d+)\s+(?:skipped|pending|deselected)", body, re.IGNORECASE)
+        # ``(?<!\d)`` starts each try at the start of a digit run, which keeps
+        # the search linear without changing the leftmost match.
+        passed_m = re.search(r"(?<!\d)(\d+)\s+passed", body, re.IGNORECASE)
+        failed_m = re.search(r"(?<!\d)(\d+)\s+(?:failed|error)", body, re.IGNORECASE)
+        skipped_m = re.search(
+            r"(?<!\d)(\d+)\s+(?:skipped|pending|deselected)", body, re.IGNORECASE,
+        )
         passed = int(passed_m.group(1)) if passed_m else 0
         failed = int(failed_m.group(1)) if failed_m else 0
         skipped = int(skipped_m.group(1)) if skipped_m else 0

@@ -79,7 +79,7 @@ def _check_engine(
 
 # GPT-6.1 Terra (the `terra` alias) needs Codex CLI 0.159.0 or later.
 _CODEX_MIN_VERSION_FOR_GPT6: tuple[int, int, int] = (0, 159, 0)
-_CLI_VERSION_PATTERN = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+_CLI_VERSION_PATTERN = re.compile(r"(?<!\d)(\d+)\.(\d+)\.(\d+)")
 _CLI_VERSION_TIMEOUT_SEC = 15
 
 

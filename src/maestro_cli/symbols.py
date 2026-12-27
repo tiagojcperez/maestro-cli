@@ -108,7 +108,13 @@ _LANG_PATTERNS: dict[str, list[tuple[re.Pattern[str], SymbolKind, int]]] = {
         (re.compile(r"^\s*use\s+"), "import", 0),
     ],
     "java": [
-        (re.compile(r"^\s*(?:public|private|protected|static|\s)*\s+\w+\s+(\w+)\s*\("), "function", 1),
+        # Modifiers and whitespace, ending in whitespace, then type, name, "(".
+        # Each repetition starts with a modifier, so whitespace has one owner.
+        (
+            re.compile(r"^(?:\s*(?:public|private|protected|static))*\s+\w+\s+(\w+)\s*\("),
+            "function",
+            1,
+        ),
         (re.compile(r"^\s*(?:public\s+|abstract\s+)*class\s+(\w+)"), "class", 1),
         (re.compile(r"^\s*(?:public\s+)?interface\s+(\w+)"), "type", 1),
         (re.compile(r"^\s*import\s+"), "import", 0),
@@ -125,7 +131,7 @@ _LANG_PATTERNS: dict[str, list[tuple[re.Pattern[str], SymbolKind, int]]] = {
 _LANG_PATTERNS["c"] = [
     (re.compile(r"^\s*(?:static\s+)?[\w*]+\s+(\w+)\s*\("), "function", 1),
     (re.compile(r"^\s*struct\s+(\w+)"), "type", 1),
-    (re.compile(r"^\s*typedef\s+.*\s+(\w+)\s*;"), "type", 1),
+    (re.compile(r"^\s*typedef\s.*\s(\w+)\s*;"), "type", 1),
     (re.compile(r"^\s*#include\s+"), "import", 0),
 ]
 _LANG_PATTERNS["cpp"] = _LANG_PATTERNS["c"] + [

@@ -1724,7 +1724,7 @@ class TestExtractPrimaryOutputImmediateBlankLine:
 
 class TestNormalizeConventionsDocMultiLevelHeadings:
     def test_all_heading_levels_extracted(self, tmp_path: Path) -> None:
-        """The _HEADING_RE pattern (^#{1,6}\\s+...) captures headings at all
+        """The _HEADING_RE pattern (^#{1,6}\\s...) captures headings at all
         levels 1-6.  Verify ##, ###, and #### are included alongside #."""
         body = "# Top Level\n## Section\n### Subsection\n#### Detail\nplain text"
         log = tmp_path / "t.log"
