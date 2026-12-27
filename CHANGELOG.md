@@ -13,7 +13,9 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
-## [Unreleased]
+## [2.5.9] — 2026-12-27
+
+Model catalogue refresh for the other four engines (Gemini, Copilot, Qwen, Ollama), checked on 2026-12-27 against the Gemini CLI source, Google's pricing and deprecation pages, the GitHub Copilot docs, Alibaba Model Studio and the Ollama library. Also fixes the Qwen engine, which called an executable that does not exist, and makes 18 regular expressions linear.
 
 ### Changed
 - **Gemini's `flash`, `flash-lite` and `pro` now go to the Gemini CLI unchanged.** They are the CLI's own aliases, and it picks the newest model the account can use: `gemini-3.8-flash`, `gemini-3.5-flash-lite` and, with preview access, `gemini-3.1-pro-preview`. Maestro pinned them to Gemini 2.5 before, and Google shut down 2.5 Flash and 2.5 Pro on 2026-12-01. `flash-3`, `pro-3` and `pro-3.1` stay pinned. Cost estimates price the CLI aliases as those models; new pricing rows cover Gemini 3.8 Flash, 3.6 Flash, 3.5 Flash-Lite and 3.1 Flash-Lite.
