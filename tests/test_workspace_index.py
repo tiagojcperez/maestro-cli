@@ -324,7 +324,9 @@ class TestHashFileHead:
     def test_deterministic_for_same_content(self, tmp_path: Path) -> None:
         f = tmp_path / "a.txt"
         f.write_bytes(b"same content")
-        assert _hash_file_head(f) == _hash_file_head(f)
+        first = _hash_file_head(f)
+        second = _hash_file_head(f)
+        assert first == second
 
     def test_differs_for_different_content(self, tmp_path: Path) -> None:
         f1 = tmp_path / "a.txt"
@@ -551,7 +553,9 @@ class TestQuickRootHash:
         root = tmp_path / "workspace"
         root.mkdir()
         (root / "a.py").write_text("x", encoding="utf-8")
-        assert quick_root_hash(root) == quick_root_hash(root)
+        first = quick_root_hash(root)
+        second = quick_root_hash(root)
+        assert first == second
 
     def test_changes_when_new_file_added(self, tmp_path: Path) -> None:
         root = tmp_path / "workspace"

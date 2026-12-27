@@ -217,13 +217,11 @@ tasks:
 """
         pf = tmp_path / "p.yaml"
         pf.write_text(content, encoding="utf-8")
-        # Note: prompt_file loading will fail (file not found) — we catch that
-        try:
-            plan = load_plan(pf)
-            assert any("backslashes" in w and "prompt_file" in w for w in plan.validation_warnings)
-        except Exception:
-            # May raise E100 for missing file — warning is emitted before load fails
-            pass
+        # The missing prompt file is only read at run time, so the plan loads
+        # and the W4 warning must be present. (A try/except around the assert
+        # used to swallow its AssertionError, so this test could not fail.)
+        plan = load_plan(pf)
+        assert any("backslashes" in w and "prompt_file" in w for w in plan.validation_warnings)
 
     def test_w4_backslash_in_task_group_path(self, tmp_path: Path) -> None:
         content = """\
@@ -235,12 +233,10 @@ tasks:
 """
         pf = tmp_path / "p.yaml"
         pf.write_text(content, encoding="utf-8")
-        # Group loading will fail (file not found) but W4 is emitted during validate
-        try:
-            plan = load_plan(pf)
-            assert any("backslashes" in w and "group" in w for w in plan.validation_warnings)
-        except Exception:
-            pass
+        # The sub-plan is only loaded at run time, so the plan loads and the W4
+        # warning must be present (no try/except: it hid assertion failures).
+        plan = load_plan(pf)
+        assert any("backslashes" in w and "group" in w for w in plan.validation_warnings)
 
     def test_w4_no_warning_forward_slashes(self, tmp_path: Path) -> None:
         """Forward slashes in workdir do not trigger W4."""
