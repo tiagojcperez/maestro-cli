@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404 -- only runs `<engine CLI> --version`, see _probe_cli_version
 import sys
 from pathlib import Path
 from typing import Any
@@ -88,8 +88,10 @@ def _probe_cli_version(executable: str) -> tuple[int, int, int] | None:
     path = shutil.which(executable)
     if not path:
         return None
+    # Callers pass a fixed engine name ("codex", "claude"), resolved with
+    # shutil.which; the argv is a list with a literal flag and no shell.
     try:
-        proc = subprocess.run(
+        proc = subprocess.run(  # nosec B603 # nosemgrep
             [path, "--version"],
             capture_output=True,
             text=True,
