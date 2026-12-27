@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 import random
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
+from maestro_cli import memory
 from maestro_cli.cache import compute_plan_hash
 from maestro_cli.eventsource import replay_events, verify_chain
 from maestro_cli.knowledge import build_score_record, store_knowledge, store_score_history
@@ -1021,6 +1023,45 @@ class TestReplanMainFunction:
         assert state.final_success is False
         assert state.status == "max_attempts_exceeded"
         assert len(state.attempts) == 2
+
+    def test_replan_removes_candidate_dirs_and_releases_memory(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        # Each candidate plan lives in a maestro-replan-* scratch dir, and
+        # replan opens the candidate's SQLite memory store there. The cached
+        # connection locked the .db on Windows, so rmtree left the dir behind.
+        scratch = tmp_path / "scratch"
+        scratch.mkdir()
+        monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+        plan_path = tmp_path / "plan.yaml"
+        plan_path.write_text(self._VALID_PLAN, encoding="utf-8")
+
+        now = datetime.now()
+        fail_result = PlanRunResult(
+            plan_name="test",
+            run_id="r1",
+            run_path=tmp_path,
+            started_at=now,
+            finished_at=now,
+            success=False,
+            task_results={
+                "t1": TaskResult(task_id="t1", status="failed", exit_code=1, message="boom"),
+            },
+        )
+        monkeypatch.setattr("maestro_cli.replan.run_plan", lambda *a, **kw: fail_result)
+        monkeypatch.setattr(
+            "maestro_cli.replan._call_analysis_model",
+            lambda prompt, model: f"```yaml\n{self._VALID_PLAN}```",
+        )
+
+        state = replan(plan_path, max_attempts=2, auto_approve=True)
+
+        assert state.status == "max_attempts_exceeded"
+        assert list(scratch.glob("maestro-replan-*")) == []
+        open_conns = [key for key in vars(memory._local) if key.startswith("_memory_conn_")]
+        assert open_conns == []
 
     def test_replan_circuit_breaker(
         self,

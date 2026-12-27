@@ -28,6 +28,7 @@ from .knowledge import (
     select_relevant_knowledge,
 )
 from .loader import load_plan
+from .memory import close_all_connections
 from .mcts import (
     DEFAULT_EXPLORATION_CONSTANT,
     apply_variant_historical_fitness_prior,
@@ -418,10 +419,23 @@ def _replan_single(
         if trusted_firewall_model is None and candidate_plan.firewall_model:
             trusted_firewall_model = candidate_plan.firewall_model
 
-    for td in temp_dirs:
-        shutil.rmtree(td, ignore_errors=True)
+    _remove_temp_dirs(temp_dirs)
 
     return state
+
+
+def _remove_temp_dirs(temp_dirs: list[Path]) -> None:
+    """Delete the scratch directories that held candidate plans.
+
+    A candidate run opens the plan's SQLite memory store inside its scratch
+    directory, and that connection stays cached for the thread until the
+    process exits. On Windows the open handle locks the ``.db`` file, so
+    ``rmtree`` failed silently and left one directory per candidate in the
+    system temp folder. Closing the cached connections first releases it.
+    """
+    close_all_connections()
+    for td in temp_dirs:
+        shutil.rmtree(td, ignore_errors=True)
 
 
 def _replan_search(
@@ -1043,8 +1057,7 @@ def _replan_search(
             trusted_firewall_model = selected_variant.plan_spec.firewall_model
         state.attempts.append(attempt)
 
-    for td in temp_dirs:
-        shutil.rmtree(td, ignore_errors=True)
+    _remove_temp_dirs(temp_dirs)
 
     if audit_trail is not None:
         _append_replan_audit_event(
