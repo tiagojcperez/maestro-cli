@@ -534,15 +534,17 @@ def list_plans() -> str:
 
 @mcp.resource("maestro://plans/{name}")
 def read_plan(name: str) -> str:
-    """Read a plan YAML file by name."""
-    # Try direct path first
-    p = Path(name)
-    if p.exists():
-        return p.read_text(encoding="utf-8")
-    # Search in workspace
-    for plan_path in _list_plan_files():
-        if plan_path.name == name or plan_path.stem == name:
-            return plan_path.read_text(encoding="utf-8")
+    """Read a plan YAML file from the workspace, by file name or stem.
+
+    Only the YAML files that ``maestro://plans`` lists are served. Until 2.5.7
+    the name was first tried as a path, so any single-segment file in the
+    server's working directory (``.env``, for one) could be read through this
+    resource, and on mcp 1.x on Windows a backslash reached outside it.
+    """
+    if _is_plain_name(name):
+        for plan_path in _list_plan_files():
+            if plan_path.name == name or plan_path.stem == name:
+                return plan_path.read_text(encoding="utf-8")
     return f"Plan '{name}' not found"
 
 

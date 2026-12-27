@@ -323,12 +323,44 @@ class TestResources:
         result = json.loads(list_plans())
         assert len(result) >= 1
 
-    def test_read_plan(self, tmp_path: Path) -> None:
+    def test_read_plan(self, tmp_path: Path, monkeypatch: Any) -> None:
+        from maestro_cli.mcp_server import read_plan
+
+        _write_plan(tmp_path, "version: 1\nname: test\ntasks:\n  - id: a\n    command: echo ok\n")
+        monkeypatch.chdir(tmp_path)
+        result = read_plan("plan.yaml")
+        assert "version: 1" in result
+
+    def test_read_plan_refuses_a_path(self, tmp_path: Path) -> None:
         from maestro_cli.mcp_server import read_plan
 
         plan_path = _write_plan(tmp_path, "version: 1\nname: test\ntasks:\n  - id: a\n    command: echo ok\n")
-        result = read_plan(str(plan_path))
-        assert "version: 1" in result
+        # The resource serves workspace plans by name, never an arbitrary path.
+        assert read_plan(str(plan_path)) == f"Plan '{plan_path}' not found"
+
+    @pytest.mark.parametrize("name", [".env", "secrets.txt", "notes.md"])
+    def test_read_plan_does_not_serve_non_plan_files(
+        self, tmp_path: Path, monkeypatch: Any, name: str
+    ) -> None:
+        from maestro_cli.mcp_server import read_plan
+
+        (tmp_path / name).write_text("DUMMY=not-a-secret\n", encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+        result = read_plan(name)
+        assert "DUMMY" not in result
+        assert result == f"Plan '{name}' not found"
+
+    @pytest.mark.parametrize("name", ["..\\plan.yaml", "../plan.yaml", ".."])
+    def test_read_plan_refuses_traversal(
+        self, tmp_path: Path, monkeypatch: Any, name: str
+    ) -> None:
+        from maestro_cli.mcp_server import read_plan
+
+        _write_plan(tmp_path, "version: 1\nname: test\ntasks:\n  - id: a\n    command: echo ok\n")
+        work = tmp_path / "work"
+        work.mkdir()
+        monkeypatch.chdir(work)
+        assert read_plan(name) == f"Plan '{name}' not found"
 
     def test_read_plan_not_found(self) -> None:
         from maestro_cli.mcp_server import read_plan
