@@ -29,13 +29,13 @@ def _write_plan(tmp_path: Path, content: str) -> Path:
 
 class TestCopilotModelResolution:
     def test_alias_sonnet_resolves(self) -> None:
-        assert _resolve_copilot_model("sonnet") == "claude-sonnet-4.6"
+        assert _resolve_copilot_model("sonnet") == "claude-sonnet-5.6"
 
     def test_alias_opus_resolves(self) -> None:
-        assert _resolve_copilot_model("opus") == "claude-opus-4.6"
+        assert _resolve_copilot_model("opus") == "claude-opus-5.6"
 
     def test_alias_haiku_resolves(self) -> None:
-        assert _resolve_copilot_model("haiku") == "claude-haiku-4.5"
+        assert _resolve_copilot_model("haiku") == "claude-haiku-5.5"
 
     def test_full_model_name_passthrough(self) -> None:
         assert _resolve_copilot_model("claude-sonnet-4.6") == "claude-sonnet-4.6"
@@ -49,6 +49,17 @@ class TestCopilotModelResolution:
     @pytest.mark.parametrize("alias,full_name", list(_COPILOT_MODEL_ALIASES.items()))
     def test_all_aliases_resolve(self, alias: str, full_name: str) -> None:
         assert _resolve_copilot_model(alias) == full_name
+
+    @pytest.mark.parametrize("alias, model_id", [
+        ("fable", "claude-fable-5.2"),
+        ("astra", "gpt-6.3-astra"),
+        ("sol", "gpt-6.2-sol"),
+        ("terra", "gpt-6.1-terra"),
+        ("luna", "gpt-6-luna"),
+        ("gemini-flash", "gemini-3.8-flash"),
+    ])
+    def test_current_family_aliases(self, alias: str, model_id: str) -> None:
+        assert _resolve_copilot_model(alias) == model_id
 
 
 # ---------------------------------------------------------------------------
@@ -170,7 +181,7 @@ class TestBuildCommandCopilot:
         cmd, _ = build_command(plan, task, Path("/tmp"))
         assert "--model" in cmd
         idx = cmd.index("--model")
-        assert cmd[idx + 1] == "claude-sonnet-4.6"
+        assert cmd[idx + 1] == "claude-sonnet-5.6"
 
     def test_full_model_name_in_command(self, monkeypatch) -> None:
         monkeypatch.setattr("maestro_cli.runners._resolve_executable", lambda x: [x])
@@ -188,7 +199,7 @@ class TestBuildCommandCopilot:
         cmd, _ = build_command(plan, task, Path("/tmp"))
         assert "--model" in cmd
         idx = cmd.index("--model")
-        assert cmd[idx + 1] == "claude-opus-4.6"
+        assert cmd[idx + 1] == "claude-opus-5.6"
 
     def test_plan_defaults_args_applied(self, monkeypatch) -> None:
         monkeypatch.setattr("maestro_cli.runners._resolve_executable", lambda x: [x])
@@ -255,7 +266,7 @@ class TestBuildCommandCopilot:
         task = TaskSpec(id="t", engine="copilot", model="opus", prompt="Do stuff")
         cmd, _ = build_command(plan, task, Path("/tmp"))
         idx = cmd.index("--model")
-        assert cmd[idx + 1] == "claude-opus-4.6"
+        assert cmd[idx + 1] == "claude-opus-5.6"
 
 
 # ---------------------------------------------------------------------------
@@ -374,6 +385,22 @@ tasks:
         model_warnings = [w for w in plan.validation_warnings if "Copilot model" in w]
         assert len(model_warnings) == 0
 
+    @pytest.mark.parametrize("model", ["claude-opus-5.5", "gpt-6-astra", "gemini-4-hydrogen", "auto"])
+    def test_full_model_id_no_warning(self, tmp_path: Path, model: str) -> None:
+        plan_file = _write_plan(tmp_path, f"""\
+version: 1
+name: test-plan
+defaults:
+  timeout_sec: 1800
+tasks:
+  - id: t1
+    engine: copilot
+    model: {model}
+    prompt: "Do something"
+""")
+        plan = load_plan(plan_file)
+        assert not [w for w in plan.validation_warnings if "Copilot model" in w]
+
     def test_reasoning_effort_warns(self, tmp_path: Path) -> None:
         plan_file = _write_plan(tmp_path, """\
 version: 1
@@ -434,7 +461,7 @@ class TestCacheCopilot:
         task = TaskSpec(id="t", engine="copilot", prompt="Do stuff")
         config = _effective_engine_config(task, plan)
         assert config["engine"] == "copilot"
-        assert config["model"] == "claude-sonnet-4.6"
+        assert config["model"] == "claude-sonnet-5.6"
         assert config["reasoning_effort"] is None
 
     def test_effective_engine_config_task_model_overrides(self) -> None:
@@ -448,7 +475,7 @@ class TestCacheCopilot:
         )
         task = TaskSpec(id="t", engine="copilot", model="opus", prompt="Do stuff")
         config = _effective_engine_config(task, plan)
-        assert config["model"] == "claude-opus-4.6"
+        assert config["model"] == "claude-opus-5.6"
 
     def test_effective_engine_config_normalizes_args(self) -> None:
         from maestro_cli.cache import _effective_engine_config

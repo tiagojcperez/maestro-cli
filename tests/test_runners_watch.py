@@ -2338,7 +2338,7 @@ class TestResolveModelAliases1:
 
     def test_gemini_alias_flash(self) -> None:
         from maestro_cli.runners import _resolve_gemini_model
-        assert _resolve_gemini_model("flash") == "gemini-2.5-flash"
+        assert _resolve_gemini_model("flash") == "flash"
 
     def test_gemini_none_returns_none(self) -> None:
         from maestro_cli.runners import _resolve_gemini_model
@@ -2356,7 +2356,7 @@ class TestResolveModelAliases1:
 
     def test_qwen_alias_coder(self) -> None:
         from maestro_cli.runners import _resolve_qwen_model
-        assert _resolve_qwen_model("coder") == "qwen-coder-plus"
+        assert _resolve_qwen_model("coder") == "qwen3.7-plus"
 
     def test_qwen_none_returns_none(self) -> None:
         from maestro_cli.runners import _resolve_qwen_model

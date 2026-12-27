@@ -1585,9 +1585,9 @@ class TestResolveModelAliases:
         assert _resolve_codex_model(None) is None
 
     def test_gemini_short_alias_resolved(self) -> None:
-        assert _resolve_gemini_model("flash") == "gemini-2.5-flash"
-        assert _resolve_gemini_model("pro") == "gemini-2.5-pro"
-        assert _resolve_gemini_model("flash-lite") == "gemini-2.5-flash-lite"
+        assert _resolve_gemini_model("flash") == "flash"
+        assert _resolve_gemini_model("pro") == "pro"
+        assert _resolve_gemini_model("flash-lite") == "flash-lite"
 
     def test_gemini_full_model_name_returned_unchanged(self) -> None:
         assert _resolve_gemini_model("gemini-2.5-flash") == "gemini-2.5-flash"
@@ -1666,19 +1666,19 @@ class TestBuildCommandCopilotQwenOllama:
         task = TaskSpec(id="t", engine="copilot", model="haiku", prompt="p")
         cmd, _ = build_command(plan, task, Path("/tmp"))
         assert "--model" in cmd
-        # "haiku" resolves to "claude-haiku-4.5"
+        # "haiku" resolves to "claude-haiku-5.5"
         idx = cmd.index("--model")
-        assert cmd[idx + 1] == "claude-haiku-4.5"
+        assert cmd[idx + 1] == "claude-haiku-5.5"
 
     def test_qwen_command_structure(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("maestro_cli.runners._resolve_executable", lambda x: [x])
         plan = self._make_plan()
         task = TaskSpec(id="t", engine="qwen", model="coder", prompt="Fix this")
         cmd, shell = build_command(plan, task, Path("/tmp"))
-        assert "qwen-code" in cmd[0]
+        assert "qwen" in cmd[0]
         assert "--model" in cmd
         idx = cmd.index("--model")
-        assert cmd[idx + 1] == "qwen-coder-plus"
+        assert cmd[idx + 1] == "qwen3.7-plus"
         assert "--prompt" in cmd
         assert "Fix this" in cmd
         assert not shell
@@ -1827,8 +1827,8 @@ class TestResolveExtraModelAliases:
     # ---- copilot ----
 
     def test_copilot_alias_resolved(self) -> None:
-        assert _resolve_copilot_model("opus") == "claude-opus-4.6"
-        assert _resolve_copilot_model("haiku") == "claude-haiku-4.5"
+        assert _resolve_copilot_model("opus") == "claude-opus-5.6"
+        assert _resolve_copilot_model("haiku") == "claude-haiku-5.5"
         assert _resolve_copilot_model("gemini-pro") == "gemini-2.5-pro"
         assert _resolve_copilot_model("gemini-3-pro") == "gemini-3-pro-preview"
 
@@ -1844,9 +1844,9 @@ class TestResolveExtraModelAliases:
     # ---- qwen ----
 
     def test_qwen_alias_resolved(self) -> None:
-        assert _resolve_qwen_model("coder") == "qwen-coder-plus"
-        assert _resolve_qwen_model("max") == "qwen-max"
-        assert _resolve_qwen_model("qwq") == "qwq-plus"
+        assert _resolve_qwen_model("coder") == "qwen3.7-plus"
+        assert _resolve_qwen_model("max") == "qwen4-max"
+        assert _resolve_qwen_model("qwq") == "qwen3.8-max"
 
     def test_qwen_full_name_returned_unchanged(self) -> None:
         assert _resolve_qwen_model("qwen-coder-plus") == "qwen-coder-plus"
@@ -6138,7 +6138,7 @@ class TestBuildCommandCopilotVariants:
         cmd, _ = build_command(plan, task, Path("/tmp"))
         assert "--model" in cmd
         idx = cmd.index("--model")
-        assert cmd[idx + 1] == "claude-opus-4.6"
+        assert cmd[idx + 1] == "claude-opus-5.6"
 
     def test_copilot_custom_args_appended(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("maestro_cli.runners._resolve_executable", lambda x: [x])
@@ -6184,14 +6184,14 @@ class TestBuildCommandQwenVariants:
         cmd, _ = build_command(plan, task, Path("/tmp"))
         assert "--model" in cmd
         idx = cmd.index("--model")
-        assert cmd[idx + 1] == "qwen-max"
+        assert cmd[idx + 1] == "qwen4-max"
 
     @pytest.mark.parametrize("alias,expected", [
-        ("coder", "qwen-coder-plus"),
-        ("coder-turbo", "qwen-coder-turbo"),
-        ("max", "qwen-max"),
-        ("plus", "qwen-plus"),
-        ("qwq", "qwq-plus"),
+        ("coder", "qwen3.7-plus"),
+        ("coder-turbo", "qwen3.8-flash"),
+        ("max", "qwen4-max"),
+        ("plus", "qwen3.7-plus"),
+        ("qwq", "qwen3.8-max"),
     ])
     def test_qwen_all_aliases_in_command(
         self, alias: str, expected: str, monkeypatch: pytest.MonkeyPatch,
@@ -7171,9 +7171,9 @@ class TestGeminiModelAliasesInBuildCommand:
         return PlanSpec(version=1, name="p", defaults=PlanDefaults(), tasks=[])
 
     @pytest.mark.parametrize("alias,expected", [
-        ("flash", "gemini-2.5-flash"),
-        ("pro", "gemini-2.5-pro"),
-        ("flash-lite", "gemini-2.5-flash-lite"),
+        ("flash", "flash"),
+        ("pro", "pro"),
+        ("flash-lite", "flash-lite"),
         ("pro-3", "gemini-3.1-pro-preview"),
     ])
     def test_gemini_alias_resolved_in_command(
@@ -8379,13 +8379,13 @@ class TestEdgeL3ModelAliases:
         assert _resolve_codex_model("custom-model") == "custom-model"
 
     def test_gemini_alias_flash(self) -> None:
-        assert _resolve_gemini_model("flash") == "gemini-2.5-flash"
+        assert _resolve_gemini_model("flash") == "flash"
 
     def test_gemini_alias_pro(self) -> None:
-        assert _resolve_gemini_model("pro") == "gemini-2.5-pro"
+        assert _resolve_gemini_model("pro") == "pro"
 
     def test_gemini_alias_flash_lite(self) -> None:
-        assert _resolve_gemini_model("flash-lite") == "gemini-2.5-flash-lite"
+        assert _resolve_gemini_model("flash-lite") == "flash-lite"
 
     def test_gemini_alias_flash_3(self) -> None:
         assert _resolve_gemini_model("flash-3") == "gemini-3-flash-preview"
@@ -8397,13 +8397,13 @@ class TestEdgeL3ModelAliases:
         assert _resolve_gemini_model(None) is None
 
     def test_copilot_alias_sonnet(self) -> None:
-        assert _resolve_copilot_model("sonnet") == "claude-sonnet-4.6"
+        assert _resolve_copilot_model("sonnet") == "claude-sonnet-5.6"
 
     def test_copilot_alias_opus(self) -> None:
-        assert _resolve_copilot_model("opus") == "claude-opus-4.6"
+        assert _resolve_copilot_model("opus") == "claude-opus-5.6"
 
     def test_copilot_alias_haiku(self) -> None:
-        assert _resolve_copilot_model("haiku") == "claude-haiku-4.5"
+        assert _resolve_copilot_model("haiku") == "claude-haiku-5.5"
 
     def test_copilot_alias_none(self) -> None:
         assert _resolve_copilot_model(None) is None
@@ -8412,16 +8412,16 @@ class TestEdgeL3ModelAliases:
         assert _resolve_copilot_model("my-model") == "my-model"
 
     def test_qwen_alias_coder(self) -> None:
-        assert _resolve_qwen_model("coder") == "qwen-coder-plus"
+        assert _resolve_qwen_model("coder") == "qwen3.7-plus"
 
     def test_qwen_alias_coder_turbo(self) -> None:
-        assert _resolve_qwen_model("coder-turbo") == "qwen-coder-turbo"
+        assert _resolve_qwen_model("coder-turbo") == "qwen3.8-flash"
 
     def test_qwen_alias_max(self) -> None:
-        assert _resolve_qwen_model("max") == "qwen-max"
+        assert _resolve_qwen_model("max") == "qwen4-max"
 
     def test_qwen_alias_qwq(self) -> None:
-        assert _resolve_qwen_model("qwq") == "qwq-plus"
+        assert _resolve_qwen_model("qwq") == "qwen3.8-max"
 
     def test_qwen_alias_none(self) -> None:
         assert _resolve_qwen_model(None) is None

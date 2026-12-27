@@ -1087,8 +1087,9 @@ class TestCmdModelsDetail:
 
         _cmd_models()
         out = capsys.readouterr().out
-        assert "flash" in out
-        assert "pro" in out
+        gemini_line = next(line for line in out.splitlines() if line.strip().startswith("gemini:"))
+        listed = {name.strip() for name in gemini_line.split(":", 1)[1].split(",")}
+        assert {"auto", "flash", "flash-lite", "pro", "flash-3", "pro-3"} <= listed
 
     def test_ollama_aliases_include_llama3(self, capsys: pytest.CaptureFixture[str]) -> None:
         from maestro_cli.chat import _cmd_models

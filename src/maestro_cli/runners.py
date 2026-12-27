@@ -2394,7 +2394,31 @@ def _resolve_claude_pricing_model(task_model: str | None, _log_lines: list[str])
     model = task_model.removesuffix("[1m]")
     return _CLAUDE_PRICING_MODEL_ALIASES.get(model, model)
 
+# Google AI standard tier, per million tokens, checked on 2026-12-27. Gemini
+# 3.8 Flash and 3.6 Flash list their 2027-01-01 price (it doubles on that day,
+# from 0.75 / 0.075 / 3.75); Gemini 3.1 Pro Preview bills 4 / 0.40 / 18 above
+# 200K input tokens. The 2.5 / 3.0 rows stay for older runs and backfill.
 _DEFAULT_GEMINI_PRICING_RAW: dict[str, dict[str, float]] = {
+    "gemini-3.8-flash": {
+        "input_per_million": 1.50,
+        "cached_input_per_million": 0.15,
+        "output_per_million": 7.50,
+    },
+    "gemini-3.6-flash": {
+        "input_per_million": 1.50,
+        "cached_input_per_million": 0.15,
+        "output_per_million": 7.50,
+    },
+    "gemini-3.5-flash-lite": {
+        "input_per_million": 0.30,
+        "cached_input_per_million": 0.03,
+        "output_per_million": 2.50,
+    },
+    "gemini-3.1-flash-lite": {
+        "input_per_million": 0.25,
+        "cached_input_per_million": 0.025,
+        "output_per_million": 1.50,
+    },
     "gemini-2.5-flash-lite": {
         "input_per_million": 0.10,
         "cached_input_per_million": 0.01,
@@ -2427,10 +2451,61 @@ _DEFAULT_GEMINI_PRICING_RAW: dict[str, dict[str, float]] = {
     },
 }
 
-# Copilot uses premium requests (subscription-based), not per-token pricing.
-# Empty table — cost_usd stays None for copilot tasks until JSON output lands.
+# Gemini CLI aliases, priced as the model the CLI picks for an account with
+# access to the newest models.
+_GEMINI_PRICING_MODEL_ALIASES: dict[str, str] = {
+    "flash": "gemini-3.8-flash",
+    "flash-lite": "gemini-3.5-flash-lite",
+    "pro": "gemini-3.1-pro-preview",
+}
+
+
+def _resolve_gemini_pricing_model(task_model: str | None, _log_lines: list[str]) -> str | None:
+    """Map a Gemini task model to its pricing-table key."""
+    if not task_model:
+        return None
+    model = _resolve_gemini_model(task_model) or task_model
+    return _GEMINI_PRICING_MODEL_ALIASES.get(model, model)
+
+
+# Copilot bills from the subscription (premium requests, now AI credits), not
+# per token. Empty table: cost_usd stays None for copilot tasks.
 _DEFAULT_COPILOT_PRICING_RAW: dict[str, dict[str, float]] = {}
+# Alibaba Model Studio, international (Singapore) deployment, per million
+# tokens, checked on 2026-12-27. Cache hits bill at 10% of input. The Plus rows
+# are the price up to 256K input tokens (qwen3.7-plus 1.2 / 4.8 above it,
+# qwen3.6-plus 2 / 6). `default` covers any other model.
 _QWEN_DEFAULT_PRICING: dict[str, dict[str, float]] = {
+    "qwen4-max": {
+        "input_per_million": 1.5,
+        "cached_input_per_million": 0.15,
+        "output_per_million": 4.5,
+    },
+    "qwen3.8-max": {
+        "input_per_million": 2.0,
+        "cached_input_per_million": 0.20,
+        "output_per_million": 6.0,
+    },
+    "qwen3.8-flash": {
+        "input_per_million": 0.15,
+        "cached_input_per_million": 0.015,
+        "output_per_million": 0.47,
+    },
+    "qwen3.7-max": {
+        "input_per_million": 2.5,
+        "cached_input_per_million": 0.25,
+        "output_per_million": 7.5,
+    },
+    "qwen3.7-plus": {
+        "input_per_million": 0.4,
+        "cached_input_per_million": 0.04,
+        "output_per_million": 1.6,
+    },
+    "qwen3.6-plus": {
+        "input_per_million": 0.5,
+        "cached_input_per_million": 0.05,
+        "output_per_million": 3.0,
+    },
     "default": {
         "input_per_million": 2.0,
         "cached_input_per_million": 0.5,
@@ -2447,7 +2522,11 @@ def _resolve_codex_model(model: str | None) -> str | None:
 
 
 def _resolve_gemini_model(model: str | None) -> str | None:
-    """Resolve short aliases (e.g. 'flash') to full Gemini model names."""
+    """Resolve Maestro's pinned aliases (e.g. 'flash-3') to Gemini model IDs.
+
+    The Gemini CLI's own aliases (``flash``, ``flash-lite``, ``pro``) pass
+    through unchanged.
+    """
     if model is None:
         return None
     return _GEMINI_MODEL_ALIASES.get(model, model)
@@ -3424,7 +3503,7 @@ def _build_copilot_command(context: EngineCommandContext) -> tuple[list[str], bo
 def _build_qwen_command(context: EngineCommandContext) -> tuple[list[str], bool]:
     plan = context.plan
     task = context.task
-    cmd = _resolve_executable("qwen-code")
+    cmd = _resolve_executable("qwen")
 
     model = _resolve_qwen_model(task.model or plan.defaults.qwen.model)
     if model:
@@ -3515,7 +3594,7 @@ def _ensure_builtin_engine_plugins_registered() -> None:
         model_aliases=_GEMINI_MODEL_ALIASES,
         doctor_probe=DoctorProbe(executable="gemini"),
         load_pricing_table=_load_gemini_pricing_table,
-        resolve_pricing_model=lambda task_model, _log_lines: _resolve_passthrough_pricing_model("gemini", task_model),
+        resolve_pricing_model=_resolve_gemini_pricing_model,
         get_default_model=lambda plan: plan.defaults.gemini.model,
     ))
     register_builtin_engine(EnginePlugin(
@@ -3531,7 +3610,7 @@ def _ensure_builtin_engine_plugins_registered() -> None:
         name="qwen",
         build_command=_build_qwen_command,
         model_aliases=_QWEN_MODEL_ALIASES,
-        doctor_probe=DoctorProbe(executable="qwen-code", check_name="engine_qwen-code"),
+        doctor_probe=DoctorProbe(executable="qwen"),
         load_pricing_table=_load_qwen_pricing_table,
         resolve_pricing_model=lambda task_model, _log_lines: _resolve_passthrough_pricing_model("qwen", task_model),
         get_default_model=lambda plan: plan.defaults.qwen.model,
@@ -4548,6 +4627,15 @@ def _extract_cost_and_tokens_from_log(
     return result
 
 
+def _command_executable_name(command_line: str) -> str:
+    """Return the bare executable name of a logged ``command=`` line."""
+    parts = command_line.removeprefix("command=").split()
+    if not parts:
+        return ""
+    head = parts[0].strip("\"'").replace("\\", "/").rsplit("/", 1)[-1]
+    return head.removesuffix(".exe").removesuffix(".cmd")
+
+
 def _extract_cost_from_log(log_path: Path) -> float | None:
     """Backward-compatible wrapper — returns cost only.
 
@@ -4572,7 +4660,7 @@ def _extract_cost_from_log(log_path: Path) -> float | None:
                 engine = "gemini"
             elif "copilot" in cmd_lower:
                 engine = "copilot"
-            elif "qwen-code" in cmd_lower:
+            elif "qwen-code" in cmd_lower or _command_executable_name(cmd_lower) == "qwen":
                 engine = "qwen"
             elif "ollama" in cmd_lower:
                 engine = "ollama"

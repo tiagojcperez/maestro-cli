@@ -146,6 +146,8 @@ from .workspace_assertions import normalize_workspace_assertion
 
 _SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_\-\./]*$")
 _VALID_ENGINES = {"codex", "claude", "gemini", "copilot", "qwen", "ollama", "llama"}
+# Full Copilot CLI model IDs (`claude-opus-5.6`, `gpt-6-astra`, ...) need no alias.
+_COPILOT_MODEL_ID_PREFIXES = ("claude-", "gpt-", "gemini-")
 
 
 def _to_str_dict(value: Any, field_name: str) -> dict[str, str]:
@@ -2421,8 +2423,12 @@ def validate_plan(plan: PlanSpec) -> None:
                 f"Known models: {sorted(GEMINI_MODELS)}"
             )
 
-        if task.engine == "copilot" and task.model:
-            if task.model not in COPILOT_MODELS and task.model not in _COPILOT_MODEL_ALIASES:
+        if task.engine == "copilot" and task.model and task.model != "auto":
+            if (
+                task.model not in COPILOT_MODELS
+                and task.model not in _COPILOT_MODEL_ALIASES
+                and not task.model.startswith(_COPILOT_MODEL_ID_PREFIXES)
+            ):
                 plan.validation_warnings.append(
                     f"Task '{task.id}': Copilot model '{task.model}' is not a known alias. "
                     f"Known: {sorted(COPILOT_MODELS)}. Will pass through as-is."

@@ -13,6 +13,20 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Gemini's `flash`, `flash-lite` and `pro` now go to the Gemini CLI unchanged.** They are the CLI's own aliases, and it picks the newest model the account can use: `gemini-3.8-flash`, `gemini-3.5-flash-lite` and, with preview access, `gemini-3.1-pro-preview`. Maestro pinned them to Gemini 2.5 before, and Google shut down 2.5 Flash and 2.5 Pro on 2026-12-01. `flash-3`, `pro-3` and `pro-3.1` stay pinned. Cost estimates price the CLI aliases as those models; new pricing rows cover Gemini 3.8 Flash, 3.6 Flash, 3.5 Flash-Lite and 3.1 Flash-Lite.
+- **Copilot's `opus`, `sonnet` and `haiku` point at Claude Opus 5.6, Sonnet 5.6 and Haiku 5.5** (they named Opus 4.6, Sonnet 4.6 and Haiku 4.5, which Copilot has retired). New aliases: `fable` (Fable 5.2), `astra` (`gpt-6.3-astra`), `sol` (`gpt-6.2-sol`), `terra` (`gpt-6.1-terra`), `luna` (`gpt-6-luna`) and `gemini-flash` (`gemini-3.8-flash`). Opus, Fable, GPT-6.2 Sol and GPT-6.3 Astra need Copilot Pro+ or a business plan. The pinned aliases for retired models stay so that old plans validate. Full Copilot IDs (`claude-*`, `gpt-*`, `gemini-*`) and `model: auto` no longer raise the "not a known alias" warning.
+- **Qwen aliases name current Model Studio models**: `coder` and `plus` are `qwen3.7-plus`, `coder-turbo` (and the new `flash`) `qwen3.8-flash`, `max` `qwen4-max`, `qwq` `qwen3.8-max`. The models they named were retired on 2026-10-10 (`qwen-coder-plus`, `qwen-coder-turbo`, `qwq-plus`) or retire on 2027-03-01 (`qwen-max`, `qwen-plus`). Qwen tasks get per-model cost estimates; only the `default` row existed before.
+
+### Added
+- **Ten Ollama aliases**: `qwen4`, `qwen3.8`, `qwen3.6`, `qwen3.5`, `qwen3-coder-next`, `gemma4`, `devstral-2`, `devstral-small-2`, `mistral-5-nano` and `nemotron-3.5-lightning`.
+
+### Fixed
+- **Qwen tasks call `qwen`, the executable the Qwen Code npm package installs.** Maestro called `qwen-code`, which no version of the package has shipped, so Qwen tasks failed with "command not found" and `maestro doctor` always reported the CLI missing. The doctor check is now `engine_qwen`, like the other engines.
+- **`maestro estimate` prices every engine's aliases the way a run does.** It resolved only Codex aliases, so a Gemini `flash` task got no price, a Qwen `coder` task got the fallback rate, and `opus[1m]` / `best` got none.
+
 ## [2.5.8] — 2026-12-27
 
 Model catalogue refresh for the two priority engines, Claude and Codex, checked on 2026-12-27 against Anthropic's and OpenAI's model and pricing pages, the Claude Code model docs, and the Codex CLI source (`rust-v0.180.0`).

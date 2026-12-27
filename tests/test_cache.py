@@ -918,9 +918,9 @@ class TestModelAliasResolution:
         assert _resolve_codex_model(None) is None
 
     @pytest.mark.parametrize("alias,expected", [
-        ("flash", "gemini-2.5-flash"),
-        ("pro", "gemini-2.5-pro"),
-        ("flash-lite", "gemini-2.5-flash-lite"),
+        ("flash", "flash"),
+        ("pro", "pro"),
+        ("flash-lite", "flash-lite"),
         ("pro-3.1", "gemini-3.1-pro-preview"),
         ("unknown", "unknown"),
     ])
@@ -931,9 +931,9 @@ class TestModelAliasResolution:
         assert _resolve_gemini_model(None) is None
 
     @pytest.mark.parametrize("alias,expected", [
-        ("sonnet", "claude-sonnet-4.6"),
-        ("opus", "claude-opus-4.6"),
-        ("haiku", "claude-haiku-4.5"),
+        ("sonnet", "claude-sonnet-5.6"),
+        ("opus", "claude-opus-5.6"),
+        ("haiku", "claude-haiku-5.5"),
         ("gpt-5.4-codex", "gpt-5.4-codex"),
         ("gemini-pro", "gemini-2.5-pro"),
         ("novel-model-xyz", "novel-model-xyz"),
@@ -945,10 +945,10 @@ class TestModelAliasResolution:
         assert _resolve_copilot_model(None) is None
 
     @pytest.mark.parametrize("alias,expected", [
-        ("coder", "qwen-coder-plus"),
-        ("coder-turbo", "qwen-coder-turbo"),
-        ("max", "qwen-max"),
-        ("qwq", "qwq-plus"),
+        ("coder", "qwen3.7-plus"),
+        ("coder-turbo", "qwen3.8-flash"),
+        ("max", "qwen4-max"),
+        ("qwq", "qwen3.8-max"),
         ("unknown", "unknown"),
     ])
     def test_resolve_qwen_model(self, alias: str, expected: str) -> None:
@@ -1009,7 +1009,7 @@ class TestEffectiveEngineConfigQwenOllama:
         plan = _build_plan(task, tmp_path)
         config = _effective_engine_config(task, plan)
         assert config["engine"] == "qwen"
-        assert config["model"] == "qwen-coder-plus"
+        assert config["model"] == "qwen3.7-plus"
         assert config["reasoning_effort"] is None
 
     def test_qwen_engine_uses_plan_default(self, tmp_path: Path) -> None:
@@ -1017,7 +1017,7 @@ class TestEffectiveEngineConfigQwenOllama:
         defaults = PlanDefaults(qwen=EngineDefaults(model="max"))
         plan = _build_plan(task, tmp_path, defaults=defaults)
         config = _effective_engine_config(task, plan)
-        assert config["model"] == "qwen-max"
+        assert config["model"] == "qwen4-max"
 
     def test_ollama_engine_resolves_alias(self, tmp_path: Path) -> None:
         task = TaskSpec(id="t", engine="ollama", model="codellama", prompt="do X")
@@ -2876,7 +2876,7 @@ class TestResolveOllamaModelExtendedAliases:
 class TestResolveQwenModelPlusAlias:
     def test_plus_alias_resolves(self) -> None:
         """The 'plus' alias maps to 'qwen-plus'."""
-        assert _resolve_qwen_model("plus") == "qwen-plus"
+        assert _resolve_qwen_model("plus") == "qwen3.7-plus"
 
     def test_unknown_qwen_model_passes_through(self) -> None:
         """Unknown model names are returned unchanged (not aliases)."""
@@ -2930,7 +2930,7 @@ class TestEffectiveEngineConfigCopilotAliases:
         defaults = PlanDefaults(copilot=EngineDefaults(model="opus"))
         plan = _build_plan(task, tmp_path, defaults=defaults)
         config = _effective_engine_config(task, plan)
-        assert config["model"] == "claude-opus-4.6"
+        assert config["model"] == "claude-opus-5.6"
 
 
 # ---------------------------------------------------------------------------

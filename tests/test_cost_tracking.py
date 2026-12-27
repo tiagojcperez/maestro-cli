@@ -403,7 +403,7 @@ class TestResolveModelForPricing:
 
     def test_gemini_resolves_alias(self) -> None:
         model = _resolve_model_for_pricing("gemini", "flash", [])
-        assert model == "gemini-2.5-flash"
+        assert model == "gemini-3.8-flash"
 
 
 # ---------------------------------------------------------------------------

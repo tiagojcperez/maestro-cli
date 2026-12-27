@@ -105,6 +105,13 @@ CLAUDE_MODELS: set[str] = {
     "sonnet[1m]", "opus[1m]", "opusplan[1m]",
 }
 CLAUDE_MODEL_ID_PREFIX = "claude-"
+# Gemini: `flash`, `flash-lite` and `pro` are the Gemini CLI's own aliases and
+# go to `gemini -m` unchanged; the CLI picks the newest model the account can
+# use (checked against packages/core/src/config/models.ts, 2026-12-27: flash ->
+# gemini-3.8-flash, flash-lite -> gemini-3.5-flash-lite, pro ->
+# gemini-3.1-pro-preview with preview access). `auto` is Maestro's model
+# routing. The other names are Maestro aliases that pin one model: see
+# GEMINI_MODEL_ALIASES.
 GEMINI_MODELS: set[str] = {
     "flash", "flash-lite", "pro", "auto",
     "flash-3", "pro-3", "pro-3.1",
@@ -134,25 +141,41 @@ CODEX_MODEL_ALIASES: dict[str, str] = {
     "5-mini": "gpt-5-codex-mini",
 }
 GEMINI_MODEL_ALIASES: dict[str, str] = {
-    "flash": "gemini-2.5-flash",
-    "flash-lite": "gemini-2.5-flash-lite",
-    "pro": "gemini-2.5-pro",
+    # Pinned models. `flash` / `flash-lite` / `pro` used to pin Gemini 2.5,
+    # which Google shut down on 2026-12-01 (2.5-flash and 2.5-pro); they now
+    # pass through to the Gemini CLI (see GEMINI_MODELS).
     "flash-3": "gemini-3-flash-preview",
     "pro-3": "gemini-3.1-pro-preview",
     "pro-3.1": "gemini-3.1-pro-preview",
 }
 COPILOT_MODEL_ALIASES: dict[str, str] = {
+    # Model IDs as the Copilot CLI takes them (`--model`), checked against
+    # github/docs on 2026-12-27. Family aliases move to the newest model of the
+    # family; Opus, Fable, GPT-6.2 Sol and GPT-6.3 Astra need Copilot Pro+,
+    # Max, Business or Enterprise (Copilot Pro has Haiku 5.5, Sonnet 5.6,
+    # GPT-6 Luna and GPT-6.1 Terra).
     # Claude
-    "opus": "claude-opus-4.6",
+    "opus": "claude-opus-5.6",
+    "sonnet": "claude-sonnet-5.6",
+    "haiku": "claude-haiku-5.5",
+    "fable": "claude-fable-5.2",
+    # GPT-6
+    "astra": "gpt-6.3-astra",
+    "sol": "gpt-6.2-sol",
+    "terra": "gpt-6.1-terra",
+    "luna": "gpt-6-luna",
+    "gpt-5.3-codex": "gpt-5.3-codex",
+    # Gemini
+    "gemini-flash": "gemini-3.8-flash",
+    # Pinned aliases for models Copilot has retired (kept so that existing
+    # plans still validate): Opus 4.5 / 4.6 fast, Sonnet 4 / 4.5, GPT-4.1,
+    # GPT-5 mini, GPT-5.1 / 5.2 and their -codex variants, GPT-5.4,
+    # Gemini 2.5 Pro and Gemini 3 Pro.
     "opus-fast": "claude-opus-4.6-fast",
     "opus-4.5": "claude-opus-4.5",
-    "sonnet": "claude-sonnet-4.6",
     "sonnet-4.5": "claude-sonnet-4.5",
     "sonnet-4": "claude-sonnet-4",
-    "haiku": "claude-haiku-4.5",
-    # GPT
     "gpt-5.4-codex": "gpt-5.4-codex",
-    "gpt-5.3-codex": "gpt-5.3-codex",
     "gpt-5.2-codex": "gpt-5.2-codex",
     "gpt-5.1-codex": "gpt-5.1-codex",
     "gpt-5.1-codex-mini": "gpt-5.1-codex-mini",
@@ -161,16 +184,20 @@ COPILOT_MODEL_ALIASES: dict[str, str] = {
     "gpt-5.1": "gpt-5.1",
     "gpt-5-mini": "gpt-5-mini",
     "gpt-4.1": "gpt-4.1",
-    # Gemini
     "gemini-pro": "gemini-2.5-pro",
     "gemini-3-pro": "gemini-3-pro-preview",
 }
 QWEN_MODEL_ALIASES: dict[str, str] = {
-    "coder": "qwen-coder-plus",
-    "coder-turbo": "qwen-coder-turbo",
-    "max": "qwen-max",
-    "plus": "qwen-plus",
-    "qwq": "qwq-plus",
+    # Alibaba Model Studio (DashScope) IDs, checked on 2026-12-27. The models
+    # these aliases used to name were retired (qwen-coder-plus,
+    # qwen-coder-turbo and qwq-plus on 2026-10-10) or retire on 2027-03-01
+    # (qwen-max, qwen-plus).
+    "coder": "qwen3.7-plus",
+    "coder-turbo": "qwen3.8-flash",
+    "flash": "qwen3.8-flash",
+    "max": "qwen4-max",
+    "plus": "qwen3.7-plus",
+    "qwq": "qwen3.8-max",
 }
 OLLAMA_MODEL_ALIASES: dict[str, str] = {
     "llama3": "llama3",
@@ -194,6 +221,17 @@ OLLAMA_MODEL_ALIASES: dict[str, str] = {
     "gemma3": "gemma3",
     "phi4": "phi4",
     "gpt-oss": "gpt-oss",
+    # Late-2026 refresh (each checked on ollama.com/library, 2026-12-27)
+    "qwen4": "qwen4",
+    "qwen3.8": "qwen3.8",
+    "qwen3.6": "qwen3.6",
+    "qwen3.5": "qwen3.5",
+    "qwen3-coder-next": "qwen3-coder-next",
+    "gemma4": "gemma4",
+    "devstral-2": "devstral-2",
+    "devstral-small-2": "devstral-small-2",
+    "mistral-5-nano": "mistral-5-nano",
+    "nemotron-3.5-lightning": "nemotron-3.5-lightning",
 }
 LLAMA_MODEL_ALIASES: dict[str, str] = {
     "llama3": "llama-3-8b",

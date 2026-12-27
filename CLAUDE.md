@@ -472,15 +472,18 @@ cannot be turned off on the 5.5 / 5.6 models; sampling parameters are rejected.
 
 #### Engine: `gemini` (Google Gemini CLI)
 
-| Model Alias | Full Name | Best For | Cost |
-|-------------|-----------|----------|------|
-| `flash` | gemini-2.5-flash | Fast tasks, budget-friendly | $ |
-| `pro` | gemini-2.5-pro | Complex reasoning | $$ |
-| `flash-3` | gemini-3-flash-preview | Next-gen fast | $$ |
-| `pro-3` | gemini-3.1-pro-preview | Next-gen capable (3-pro-preview retired, redirects to 3.1) | $$$ |
-| `pro-3.1` | gemini-3.1-pro-preview | Latest preview | $$$ |
-| `flash-lite` | gemini-2.5-flash-lite | Cheapest, simple tasks | $ |
-| `auto` | (system routes) | Auto-selection | varies |
+| Model Alias | Resolves to (Gemini CLI, Dec 2026) | Best For | Cost |
+|-------------|------------------------------------|----------|------|
+| `flash` | gemini-3.8-flash | Fast tasks | $$ |
+| `flash-lite` | gemini-3.5-flash-lite | Cheapest, simple tasks | $ |
+| `pro` | gemini-3.1-pro-preview (with preview access) | Complex reasoning | $$$ |
+| `flash-3` | gemini-3-flash-preview (pinned) | Older fast model | $$ |
+| `pro-3` / `pro-3.1` | gemini-3.1-pro-preview (pinned) | Pinned Pro | $$$ |
+| `auto` | Maestro model routing | Auto-selection | varies |
+
+`flash`, `flash-lite` and `pro` are the Gemini CLI's own aliases: Maestro passes them
+through and the CLI picks the newest model the account can use (they pinned Gemini 2.5 until
+2.5.8; Google shut down 2.5 Flash and 2.5 Pro on 2026-12-01). Any `gemini-*` ID is accepted.
 
 Gemini CLI does not expose reasoning effort control. Model routing (Pro vs Flash) serves a similar purpose.
 
@@ -490,16 +493,25 @@ Gemini CLI does not expose reasoning effort control. Model routing (Pro vs Flash
 
 Multi-model access via GitHub Copilot subscription (premium requests). Supports Claude, GPT, and Gemini models.
 
-| Model Alias | Full Name | Provider | Best For |
-|-------------|-----------|----------|----------|
-| `sonnet` | Claude Sonnet 4.6 | Anthropic | Daily coding, implementation |
-| `opus` | Claude Opus 4.6 | Anthropic | Complex reasoning, architecture |
-| `opus-fast` | Claude Opus 4.6 (fast) | Anthropic | Fast deep reasoning |
-| `haiku` | Claude Haiku 4.5 | Anthropic | Simple tasks, quick checks |
-| `gpt-5.4-codex` | GPT-5.4-Codex | OpenAI | Most capable, 1M context |
-| `gpt-5.3-codex` | GPT-5.3-Codex | OpenAI | Frontier coding |
-| `gpt-5.1-codex` | GPT-5.1-Codex | OpenAI | Stable coding |
-| `gemini-pro` | Gemini 2.5 Pro | Google | Complex reasoning |
+| Model Alias | Copilot model ID | Provider | Best For |
+|-------------|------------------|----------|----------|
+| `sonnet` | `claude-sonnet-5.6` | Anthropic | Daily coding, implementation |
+| `opus` | `claude-opus-5.6` | Anthropic | Complex reasoning, architecture |
+| `haiku` | `claude-haiku-5.5` | Anthropic | Simple tasks, quick checks |
+| `fable` | `claude-fable-5.2` | Anthropic | Hardest, longest tasks |
+| `astra` | `gpt-6.3-astra` | OpenAI | Hardest code and research work |
+| `sol` | `gpt-6.2-sol` | OpenAI | Everyday coding |
+| `terra` | `gpt-6.1-terra` | OpenAI | Fast, efficient work |
+| `luna` | `gpt-6-luna` | OpenAI | High-volume, cheapest |
+| `gpt-5.3-codex` | `gpt-5.3-codex` | OpenAI | Code-focused tasks |
+| `gemini-flash` | `gemini-3.8-flash` | Google | Fast tasks |
+
+Opus, Fable, GPT-6.2 Sol and GPT-6.3 Astra need Copilot Pro+, Max, Business or Enterprise
+(not Copilot Pro). Any `claude-*`, `gpt-*` or `gemini-*` Copilot ID is accepted without a
+warning. The older pinned aliases (`opus-fast`, `opus-4.5`, `sonnet-4.5`, `sonnet-4`,
+`gpt-5.4-codex`, `gpt-5.2-codex`, `gpt-5.1-codex*`, `gpt-5.2`, `gpt-5.1`, `gpt-5-mini`,
+`gpt-4.1`, `gemini-pro`, `gemini-3-pro`) name models Copilot has retired; they stay only so
+that old plans validate.
 
 Copilot CLI does not expose reasoning effort control. Model routing serves a similar purpose.
 
@@ -507,25 +519,28 @@ Copilot CLI does not expose reasoning effort control. Model routing serves a sim
 
 **Environment variables**: `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN` (auth), `COPILOT_MODEL` (default model), `COPILOT_ALLOW_ALL` (yolo mode).
 
-**Cost model**: Subscription-based (premium requests), not per-token. `cost_usd` returns `None`.
+**Cost model**: Subscription-based (premium requests, now AI credits), not per-token. `cost_usd` returns `None`.
 
 #### Engine: `qwen` (Qwen Code CLI)
 
 | Model Alias | Full Name | Best For | Cost |
 |-------------|-----------|----------|------|
-| `coder` | `qwen-coder-plus` | Standard coding tasks | $$ |
-| `coder-turbo` | `qwen-coder-turbo` | Fast coding | $ |
-| `max` | `qwen-max` | Most capable, complex tasks | $$$ |
-| `plus` | `qwen-plus` | Balanced coding | $$ |
-| `qwq` | `qwq-plus` | Reasoning-focused | $$ |
+| `coder` | `qwen3.7-plus` | Standard coding tasks | $$ |
+| `coder-turbo` / `flash` | `qwen3.8-flash` | Fast coding | $ |
+| `max` | `qwen4-max` | Most capable, complex tasks | $$$ |
+| `plus` | `qwen3.7-plus` | Balanced coding | $$ |
+| `qwq` | `qwen3.8-max` | Reasoning-heavy tasks | $$$ |
+
+Until 2.5.8 the aliases named `qwen-coder-plus`, `qwen-coder-turbo` and `qwq-plus` (retired
+2026-10-10) and `qwen-max` / `qwen-plus` (retiring 2027-03-01).
 
 Qwen CLI does not expose reasoning effort control. Model routing serves a similar purpose.
 
-**CLI mechanism**: `qwen --model <model> --prompt "<prompt>"`. `--yolo` for unrestricted execution.
+**CLI mechanism**: `qwen --model <model> --prompt "<prompt>"` (npm `@qwen-code/qwen-code`, executable `qwen`). `--yolo` for unrestricted execution.
 
 **Environment variables**: `DASHSCOPE_API_KEY` (auth).
 
-**Cost model**: Per-token pricing via `MAESTRO_QWEN_PRICING_JSON` env var override.
+**Cost model**: Per-token pricing table in `runners.py` (`_QWEN_DEFAULT_PRICING`, Model Studio international rates); override via `MAESTRO_QWEN_PRICING_JSON`.
 
 #### Engine: `ollama` (Ollama local models)
 
@@ -541,6 +556,10 @@ Qwen CLI does not expose reasoning effort control. Model routing serves a simila
 | `llama4` | llama4 | General purpose (latest gen) | Free |
 | `qwen3-coder` | qwen3-coder | Code generation | Free |
 | `deepseek-r1` | deepseek-r1 | Reasoning | Free |
+| `qwen4` | qwen4 | General purpose (latest gen) | Free |
+| `qwen3-coder-next` | qwen3-coder-next | Code generation | Free |
+| `gemma4` | gemma4 | General purpose | Free |
+| `devstral-2` | devstral-2 | Agentic coding | Free |
 
 All models run locally — zero API cost. Unknown model names are passed through as-is (supports any model available via `ollama pull`).
 
@@ -625,7 +644,7 @@ tasks:
 
   - id: copilot-review
     engine: copilot
-    model: gpt-5.4-codex           # GPT via Copilot subscription
+    model: sol                     # GPT-6.2 Sol via Copilot subscription
     agent: code-review
     prompt: "Review the DAG scheduler changes"
 ```
@@ -641,7 +660,7 @@ Maestro logs show `[model@effort]` tags:
 [maestro] starting security-audit [opus@high]: Audit authentication flow
 [maestro] starting simple-fix [haiku]: Fix the typo in README
 [maestro] starting codex-task [gpt-6.2-sol@xhigh]: Optimize scheduler
-[maestro] starting copilot-review [gpt-5.4-codex]: Review changes
+[maestro] starting copilot-review [gpt-6.2-sol]: Review changes
 ```
 
 ---
@@ -667,7 +686,7 @@ This policy is mandatory for agents creating or editing Maestro plans.
 | **Gemini standard task** | `gemini` + `flash` | — |
 | **Gemini complex task** | `gemini` + `pro` | — |
 | **Copilot standard task** | `copilot` + `sonnet` | — |
-| **Copilot multi-model** | `copilot` + `gpt-5.4-codex` | — |
+| **Copilot multi-model** | `copilot` + `sol` (GPT-6.2 Sol) | — |
 | **Copilot quick task** | `copilot` + `haiku` | — |
 | **Qwen standard task** | `qwen` + `coder` | — |
 | **Qwen complex task** | `qwen` + `max` | — |
@@ -821,9 +840,9 @@ Each engine task result includes:
 |---------|--------|---------------|
 | `MAESTRO_CODEX_PRICING_JSON` | Codex | `default` (conservative fallback) |
 | `MAESTRO_CLAUDE_PRICING_JSON` | Claude | `haiku`, `sonnet`, `opus`, `opusplan` |
-| `MAESTRO_GEMINI_PRICING_JSON` | Gemini | `gemini-2.5-flash`, `gemini-2.5-pro`, etc. |
+| `MAESTRO_GEMINI_PRICING_JSON` | Gemini | `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, etc. |
 | (none) | Copilot | N/A — subscription-based premium requests, no per-token pricing |
-| `MAESTRO_QWEN_PRICING_JSON` | Qwen | `qwen-coder-plus`, `qwen-max`, etc. |
+| `MAESTRO_QWEN_PRICING_JSON` | Qwen | `qwen4-max`, `qwen3.7-plus`, `qwen3.8-flash`, etc. |
 
 Override format: `'{"model":{"input_per_million":X,"cached_input_per_million":Y,"output_per_million":Z}}'`
 
@@ -875,72 +894,61 @@ the table if your workloads regularly exceed that threshold.
 
 ## Gemini Model Aliases
 
-Short aliases for Gemini model names (defined in `runners.py`):
+`flash`, `flash-lite` and `pro` are the Gemini CLI's own aliases and pass through
+unchanged (the CLI picks the newest model the account can use). Maestro pins only these
+(defined in `models.py:GEMINI_MODEL_ALIASES`):
 
 | Alias | Full Model Name |
 |-------|----------------|
-| `flash` | `gemini-2.5-flash` |
-| `flash-lite` | `gemini-2.5-flash-lite` |
-| `pro` | `gemini-2.5-pro` |
 | `flash-3` | `gemini-3-flash-preview` |
 | `pro-3` | `gemini-3.1-pro-preview` |
 | `pro-3.1` | `gemini-3.1-pro-preview` |
 
-Use in YAML: `model: flash` instead of `model: "gemini-2.5-flash"`.
+For pricing, `flash` / `flash-lite` / `pro` count as `gemini-3.8-flash` /
+`gemini-3.5-flash-lite` / `gemini-3.1-pro-preview` (`_GEMINI_PRICING_MODEL_ALIASES` in
+`runners.py`). Pin a full `gemini-...` ID to stay on one version.
 
 ## Copilot Model Aliases
 
-Short aliases for Copilot model names (defined in `runners.py`). Copilot provides multi-model access via GitHub subscription.
-
-**Claude:**
-
-| Alias | Full Model Name |
-|-------|----------------|
-| `opus` | `claude-opus-4.6` |
-| `opus-fast` | `claude-opus-4.6-fast` |
-| `opus-4.5` | `claude-opus-4.5` |
-| `sonnet` | `claude-sonnet-4.6` |
-| `sonnet-4.5` | `claude-sonnet-4.5` |
-| `sonnet-4` | `claude-sonnet-4` |
-| `haiku` | `claude-haiku-4.5` |
-
-**GPT:**
+Copilot CLI model IDs (defined in `models.py:COPILOT_MODEL_ALIASES`, checked against
+github/docs on 2026-12-27). Copilot provides multi-model access via GitHub subscription.
 
 | Alias | Full Model Name |
 |-------|----------------|
-| `gpt-5.4-codex` | `gpt-5.4-codex` |
+| `opus` | `claude-opus-5.6` |
+| `sonnet` | `claude-sonnet-5.6` |
+| `haiku` | `claude-haiku-5.5` |
+| `fable` | `claude-fable-5.2` |
+| `astra` | `gpt-6.3-astra` |
+| `sol` | `gpt-6.2-sol` |
+| `terra` | `gpt-6.1-terra` |
+| `luna` | `gpt-6-luna` |
 | `gpt-5.3-codex` | `gpt-5.3-codex` |
-| `gpt-5.2-codex` | `gpt-5.2-codex` |
-| `gpt-5.1-codex` | `gpt-5.1-codex` |
-| `gpt-5.1-codex-mini` | `gpt-5.1-codex-mini` |
-| `gpt-5.1-codex-max` | `gpt-5.1-codex-max` |
-| `gpt-5.2` | `gpt-5.2` |
-| `gpt-5.1` | `gpt-5.1` |
-| `gpt-5-mini` | `gpt-5-mini` |
-| `gpt-4.1` | `gpt-4.1` |
+| `gemini-flash` | `gemini-3.8-flash` |
 
-**Gemini & Other:**
+Retired from Copilot, kept so that old plans validate: `opus-fast` (`claude-opus-4.6-fast`),
+`opus-4.5`, `sonnet-4.5`, `sonnet-4`, `gpt-5.4-codex`, `gpt-5.2-codex`, `gpt-5.1-codex`,
+`gpt-5.1-codex-mini`, `gpt-5.1-codex-max`, `gpt-5.2`, `gpt-5.1`, `gpt-5-mini`, `gpt-4.1`,
+`gemini-pro` (`gemini-2.5-pro`), `gemini-3-pro` (`gemini-3-pro-preview`).
 
-| Alias | Full Model Name |
-|-------|----------------|
-| `gemini-pro` | `gemini-2.5-pro` |
-| `gemini-3-pro` | `gemini-3-pro-preview` |
-
-Use in YAML: `model: sonnet` instead of `model: "claude-sonnet-4.6"`. Unknown models are passed through as-is. (Grok was removed: `grok-code-fast-1` was retired from Copilot on 2026-05-15.)
+Use in YAML: `model: sonnet` instead of `model: "claude-sonnet-5.6"`. Full `claude-*` /
+`gpt-*` / `gemini-*` IDs are accepted without a warning; other unknown models pass through
+with a warning. (Grok was removed: `grok-code-fast-1` was retired from Copilot on 2026-05-15.)
 
 ## Qwen Model Aliases
 
-Short aliases for Qwen model names (defined in `runners.py`):
+Alibaba Model Studio (DashScope) IDs (defined in `models.py:QWEN_MODEL_ALIASES`):
 
 | Alias | Full Model Name |
 |-------|----------------|
-| `coder` | `qwen-coder-plus` |
-| `coder-turbo` | `qwen-coder-turbo` |
-| `max` | `qwen-max` |
-| `plus` | `qwen-plus` |
-| `qwq` | `qwq-plus` |
+| `coder` | `qwen3.7-plus` |
+| `coder-turbo` | `qwen3.8-flash` |
+| `flash` | `qwen3.8-flash` |
+| `max` | `qwen4-max` |
+| `plus` | `qwen3.7-plus` |
+| `qwq` | `qwen3.8-max` |
 
-Use in YAML: `model: coder` instead of `model: "qwen-coder-plus"`.
+Use in YAML: `model: coder` instead of `model: "qwen3.7-plus"`.
 
 ## Ollama Model Aliases
 
@@ -968,6 +976,16 @@ Short aliases for Ollama model names (defined in `runners.py`):
 | `gemma3` | `gemma3` |
 | `phi4` | `phi4` |
 | `gpt-oss` | `gpt-oss` |
+| `qwen4` | `qwen4` |
+| `qwen3.8` | `qwen3.8` |
+| `qwen3.6` | `qwen3.6` |
+| `qwen3.5` | `qwen3.5` |
+| `qwen3-coder-next` | `qwen3-coder-next` |
+| `gemma4` | `gemma4` |
+| `devstral-2` | `devstral-2` |
+| `devstral-small-2` | `devstral-small-2` |
+| `mistral-5-nano` | `mistral-5-nano` |
+| `nemotron-3.5-lightning` | `nemotron-3.5-lightning` |
 
 Use in YAML: `model: llama3`. Unknown models are passed through as-is (Ollama supports any model available via `ollama pull`).
 
