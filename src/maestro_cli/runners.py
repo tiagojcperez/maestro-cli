@@ -85,6 +85,8 @@ _CLAUDE_DANGEROUS_FLAG = "--dangerously-skip-permissions"
 _GEMINI_DANGEROUS_FLAG_OPTION = "--approval-mode"
 _GEMINI_DANGEROUS_FLAG_VALUE = "yolo"
 _COPILOT_DANGEROUS_FLAG = "--yolo"
+# Prefix of the line a task log records its command on.
+_COMMAND_LINE_PREFIX = "command="
 
 _GIT_STATUS_TIMEOUT = 30
 _SECRET_NAME_PATTERNS: set[str] = {
@@ -4295,7 +4297,7 @@ def _load_pricing_table_for_engine(
 
 
 def _extract_model_from_command_line(line: str) -> str | None:
-    if not line.startswith("command="):
+    if not line.startswith(_COMMAND_LINE_PREFIX):
         return None
     if "codex" not in line.lower():
         return None
@@ -4629,7 +4631,7 @@ def _extract_cost_and_tokens_from_log(
 
 def _command_executable_name(command_line: str) -> str:
     """Return the bare executable name of a logged ``command=`` line."""
-    parts = command_line.removeprefix("command=").split()
+    parts = command_line.removeprefix(_COMMAND_LINE_PREFIX).split()
     if not parts:
         return ""
     head = parts[0].strip("\"'").replace("\\", "/").rsplit("/", 1)[-1]
@@ -4650,7 +4652,7 @@ def _extract_cost_from_log(log_path: Path) -> float | None:
     # Best-effort engine detection from the command header
     engine: str | None = None
     for line in text.splitlines()[:20]:
-        if line.startswith("command="):
+        if line.startswith(_COMMAND_LINE_PREFIX):
             cmd_lower = line.lower()
             if "codex" in cmd_lower:
                 engine = "codex"

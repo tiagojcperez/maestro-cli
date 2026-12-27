@@ -116,16 +116,20 @@ GEMINI_MODELS: set[str] = {
     "flash", "flash-lite", "pro", "auto",
     "flash-3", "pro-3", "pro-3.1",
 }
-CODEX_MODEL_ALIASES: dict[str, str] = {
-    # GPT-6 family (current in Codex since late 2026). Family aliases point at
-    # the newest model of each family, like Claude's `opus`/`sonnet`; pin the
-    # full `gpt-...` ID to stay on one version. Astra = hardest work, Sol =
-    # everyday coding, Terra = fast/efficient (Codex CLI >= 0.159.0), Luna =
-    # cheapest, high-volume.
+# GPT-6 family (current in Codex and in the Copilot CLI since late 2026; both
+# take the same IDs). Family aliases point at the newest model of each family,
+# like Claude's `opus`/`sonnet`; pin the full `gpt-...` ID to stay on one
+# version. Astra = hardest work, Sol = everyday coding, Terra = fast/efficient
+# (Codex CLI >= 0.159.0), Luna = cheapest, high-volume. Split this table if
+# Codex and Copilot ever ship a family's new model at different times.
+_GPT6_FAMILY_ALIASES: dict[str, str] = {
     "astra": "gpt-6.3-astra",
     "sol": "gpt-6.2-sol",
     "terra": "gpt-6.1-terra",
     "luna": "gpt-6-luna",
+}
+CODEX_MODEL_ALIASES: dict[str, str] = {
+    **_GPT6_FAMILY_ALIASES,
     # GPT-5.x: retired from Codex for ChatGPT sign-in (5.4/5.4-mini on
     # 2026-08-31, 5.5 on 2026-10-14); still served to API-key sessions, so the
     # aliases stay for existing plans. GPT-5.5 and 5.4 onwards drop the
@@ -159,11 +163,8 @@ COPILOT_MODEL_ALIASES: dict[str, str] = {
     "sonnet": "claude-sonnet-5.6",
     "haiku": "claude-haiku-5.5",
     "fable": "claude-fable-5.2",
-    # GPT-6
-    "astra": "gpt-6.3-astra",
-    "sol": "gpt-6.2-sol",
-    "terra": "gpt-6.1-terra",
-    "luna": "gpt-6-luna",
+    # GPT
+    **_GPT6_FAMILY_ALIASES,
     "gpt-5.3-codex": "gpt-5.3-codex",
     # Gemini
     "gemini-flash": "gemini-3.8-flash",

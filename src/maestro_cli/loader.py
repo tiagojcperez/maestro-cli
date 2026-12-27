@@ -2423,16 +2423,18 @@ def validate_plan(plan: PlanSpec) -> None:
                 f"Known models: {sorted(GEMINI_MODELS)}"
             )
 
-        if task.engine == "copilot" and task.model and task.model != "auto":
-            if (
-                task.model not in COPILOT_MODELS
-                and task.model not in _COPILOT_MODEL_ALIASES
-                and not task.model.startswith(_COPILOT_MODEL_ID_PREFIXES)
-            ):
-                plan.validation_warnings.append(
-                    f"Task '{task.id}': Copilot model '{task.model}' is not a known alias. "
-                    f"Known: {sorted(COPILOT_MODELS)}. Will pass through as-is."
-                )
+        if (
+            task.engine == "copilot"
+            and task.model
+            and task.model != "auto"
+            and task.model not in COPILOT_MODELS
+            and task.model not in _COPILOT_MODEL_ALIASES
+            and not task.model.startswith(_COPILOT_MODEL_ID_PREFIXES)
+        ):
+            plan.validation_warnings.append(
+                f"Task '{task.id}': Copilot model '{task.model}' is not a known alias. "
+                f"Known: {sorted(COPILOT_MODELS)}. Will pass through as-is."
+            )
 
         # Validate reasoning_effort against allowed values
         effort = task.reasoning_effort
