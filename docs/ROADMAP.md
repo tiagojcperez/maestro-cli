@@ -22,6 +22,63 @@ New features go to v2.x.
 
 ---
 
+## Next: Usability First
+
+**Positioning.** Maestro is for the repeatable agent work you want to run
+unattended: pipelines you commit to git, that verify themselves, run
+headless or in CI, stay inside a cost ceiling and leave a receipt. It
+does not try to be another interactive app for watching many agents side
+by side. Those tools are good at interactive work; Maestro complements
+them for the parts you automate.
+
+The promise that matters most: **a run cannot call itself green when it
+is not.** A green run must mean that every gate passed, on a known commit.
+
+New feature work pauses until the items below ship, in this order:
+
+1. **Run receipt.** `run_manifest.json` records the exact commit
+   (`git rev-parse HEAD`), whether the worktree was clean at the start
+   and at the end, and the result of each gate (verify, guard, assert,
+   judge) per task. The run summary shows it on one screen. A run with a
+   failed or skipped gate is never reported as green. Today the manifest
+   has no commit field.
+2. **WSL.** A tested install and run inside WSL (Ubuntu), with the engine
+   CLIs installed inside the distro, documented in Install and
+   `docs/PITFALLS.md`.
+3. **Guards per engine.** A tested table in `docs/SECURITY.md` of which
+   safety controls hold for each engine: `allowed_tools`, Claude Code
+   permission rules and hooks, Codex sandbox levels, and prompt-only
+   enforcement for the rest. Fix any control that does not hold where the
+   engine can enforce it.
+4. **`maestro init` and runnable recipes.** `init` detects the installed
+   engines (reusing `doctor`) and writes a plan that runs. The examples
+   become task recipes instead of feature demos:
+   - test backfill for untested modules (small, identical tasks with a
+     deterministic check: the pattern that has worked best);
+   - multi-model review of a release candidate;
+   - a dependency upgrade gated by the test suite;
+   - a PHP recipe (PHPUnit, PHPStan, `composer audit`).
+
+   `init --recipe NAME` copies one.
+5. **One-line install.** Document `uv tool install maestro-ai-cli` (and
+   `pipx`) as the primary install path. Cheap; it can ship alongside
+   item 1.
+6. **`watch` hardening.** `watch` stages with `git add -A` and rolls back
+   with `git reset --hard`. Until it stages only the files it changed and
+   refuses a dirty tree, document it as worktree-only.
+7. **Goal to plan (last).** The minimal form of Meta-Agent Plan Generation
+   (Phase 4): a cheap model drafts the YAML through `scaffold`,
+   `maestro check` validates it, `maestro estimate` prices it, and the
+   user approves before anything runs. It comes last because it adds an
+   unverified authoring step, and it builds on the receipt, the recipes
+   and `init`.
+
+After these: a GitHub Marketplace Action built from `maestro ci`, a Claude
+Code plugin around the existing MCP server, listings in the agent
+orchestrator directories, and the Product Hunt launch.
+
+---
+
 ## v2.0 Horizon
 
 v2.0 is organised in **5 phases** ordered by dependency and value.
