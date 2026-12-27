@@ -13,6 +13,14 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
+## [2.5.10] — 2026-12-27
+
+Two fixes to `allowed_tools` on Claude tasks, both found by dry-running a read-only plan. The second was confirmed with a real `claude` run.
+
+### Fixed
+- **Matrix tasks keep every field of their parent.** Each expanded task was built field by field, so 21 fields added after that code never reached it, among them `allowed_tools`, `on_grant_violation`, `output_scope`, `worktree`, `retry_strategy`, `trajectory_guard`, `honeypot` and `phantom_workspace`, plus the judge's `timeout_sec` and `quorum_diversity`. A matrix task with `allowed_tools: [read-only]` ran with every tool, and `maestro check` gave no warning. Each expanded task is now a full copy of its parent; only the id and the matrix fields change.
+- **The Claude prompt is no longer read as a tool name.** The Claude CLI takes several values after `--disallowedTools`, `--allowedTools`, `--mcp-config` and `--add-dir`, up to the next option. When nothing came between that option and the prompt (a task with `allowed_tools` and no `args` or system prompt), the CLI read the prompt as one more tool and stopped with "Input must be provided", so the task failed. Maestro now puts `--` before the prompt, unless the plan's `args` already contain it.
+
 ## [2.5.9] — 2026-12-27
 
 Model catalogue refresh for the other four engines (Gemini, Copilot, Qwen, Ollama), checked on 2026-12-27 against the Gemini CLI source, Google's pricing and deprecation pages, the GitHub Copilot docs, Alibaba Model Studio and the Ollama library. Also fixes the Qwen engine, which called an executable that does not exist, and makes 18 regular expressions linear.
