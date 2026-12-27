@@ -67,15 +67,21 @@ class TestSameResultsAsOldPatterns:
                 old_m, new_m = old.match(line), contracts._HEADING_RE.match(line)
                 assert (old_m and old_m.group(1).strip()) == (new_m and new_m.group(1).strip()), line
 
-    @pytest.mark.parametrize("word", ["passed", "(?:failed|error)", "(?:skipped|pending|deselected)"])
-    def test_test_counts(self, word: str) -> None:
-        old, new = rf"(\d+)\s+{word}", rf"(?<!\d)(\d+)\s+{word}"
-        assert new in inspect.getsource(contracts)
-        parts = ["1", "23", " ", "\n", "passed", "FAILED", "error", "skipped", "x", ","]
+    @pytest.mark.parametrize(
+        ("word", "word_re"),
+        [
+            ("passed", contracts._PASSED_WORD_RE),
+            ("(?:failed|error)", contracts._FAILED_WORD_RE),
+            ("(?:skipped|pending|deselected)", contracts._SKIPPED_WORD_RE),
+        ],
+    )
+    def test_test_counts(self, word: str, word_re: re.Pattern[str]) -> None:
+        old = rf"(\d+)\s+{word}"
+        parts = ["1", "23", " ", "\n", "passed", "FAILED", "error", "skipped", "x", ",", "\u0663"]
         for s in _random_strings(parts, 16):
-            old_m, new_m = re.search(old, s, re.IGNORECASE), re.search(new, s, re.IGNORECASE)
-            assert (old_m and old_m.span()) == (new_m and new_m.span()), s
-            assert _groups(old_m) == _groups(new_m), s
+            old_m = re.search(old, s, re.IGNORECASE)
+            expected = int(old_m.group(1)) if old_m else 0
+            assert contracts._first_count_before(s, word_re) == expected, s
 
     def test_cli_version(self) -> None:
         old = re.compile(r"(\d+)\.(\d+)\.(\d+)")
@@ -87,7 +93,8 @@ class TestSameResultsAsOldPatterns:
         new_head = r"(?<!=)={3}(?=[^\n]*test session starts)[^\n]*\n"
         new_tail = r"[\s\S]*?(?:(?<!=)={3}[^\n]*\n|$)"
         source = inspect.getsource(runners._compact_context)
-        assert new_head in source and new_tail in source
+        assert new_head in source
+        assert new_tail in source
 
         def tag(m: re.Match[str]) -> str:
             return f"<{m.span()}>"
@@ -227,9 +234,13 @@ def test_adversarial_input_is_fast(name: str, fn: Callable[[str], object], paylo
     assert _elapsed(fn, payload) < _TIME_LIMIT_SEC, name
 
 
-def test_test_counts_are_fast_on_long_digit_runs() -> None:
-    body = "1" * _BIG
+@pytest.mark.parametrize(
+    "body",
+    ["1" * _BIG, "1 " * _BIG, "1" + " " * _BIG + "x"],
+    ids=["digit-run", "digit-space-pairs", "space-run"],
+)
+def test_test_counts_are_fast(body: str) -> None:
     start = time.perf_counter()
-    for word in ("passed", "(?:failed|error)"):
-        re.search(rf"(?<!\d)(\d+)\s+{word}", body, re.IGNORECASE)
+    for word_re in (contracts._PASSED_WORD_RE, contracts._FAILED_WORD_RE, contracts._SKIPPED_WORD_RE):
+        contracts._first_count_before(body, word_re)
     assert time.perf_counter() - start < _TIME_LIMIT_SEC
