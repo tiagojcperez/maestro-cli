@@ -40,7 +40,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[live,web,tui,agui,mcp,otel]" -c .github/requirements-ci.txt
-          pip install pytest pytest-cov -c .github/requirements-ci.txt
+          pip install pytest pytest-cov httpx -c .github/requirements-ci.txt
           python -m pytest tests/ -q --cov=maestro_cli --cov-report=xml
       - name: Set up a JDK for the Sonar Scanner
         # The v8 action ships Sonar Scanner CLI 8.x, which otherwise tries to

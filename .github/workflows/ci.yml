@@ -60,7 +60,7 @@ jobs:
       - name: Install maestro-cli with optional extras
         run: pip install -e ".[live,web,tui,agui,mcp,otel]" -c .github/requirements-ci.txt
       - name: Install pytest (not a runtime dependency)
-        run: pip install pytest pytest-cov -c .github/requirements-ci.txt
+        run: pip install pytest pytest-cov httpx -c .github/requirements-ci.txt
       - name: Run test suite
         run: python -m pytest tests/ -q --cov=maestro_cli --cov-report=xml --cov-report=lcov --junitxml=junit.xml -o junit_family=legacy
       - name: Upload coverage to Codecov

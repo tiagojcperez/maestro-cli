@@ -23,7 +23,7 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 - **Resource IDs are confined to the run root on every SDK major.** `maestro://runs/{run_id}/…` and `…/tasks/{task_id}/…` now refuse an ID that is not a single path component (`..`, `/`, `\`). On mcp 1.x, which does not reject traversal in resource parameters, `maestro://runs/../manifest` resolved one level above `.maestro-runs/` and served `<project root>/run_manifest.json` if one existed. A `\` in a task ID could also escape on Windows. mcp 2.x already rejected both; the handlers now check for themselves.
 
 ### Changed
-- **CI covers both majors.** The CI pin moves to `mcp` 2.4.1, which is what fresh installs resolve. A new `test (mcp 1.x floor)` job runs the MCP server tests against `mcp` 1.30.0.
+- **CI covers both majors.** The CI pin moves to `mcp` 2.4.1, which is what fresh installs resolve. A new `test (mcp 1.x floor)` job runs the MCP server tests against `mcp` 1.30.0. `httpx` is now an explicit, pinned test dependency: Starlette's `TestClient` needs it for the Web UI tests, and it used to arrive only through mcp 1.x.
 
 ---
 
