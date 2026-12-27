@@ -83,13 +83,13 @@ def _make_result(
 
 class TestResolveModelForEngine:
     def test_gemini_alias_resolved(self) -> None:
-        assert _resolve_model_for_engine("gemini", "flash") == "gemini-2.5-flash"
+        assert _resolve_model_for_engine("gemini", "flash") == "flash"
 
     def test_copilot_alias_resolved(self) -> None:
-        assert _resolve_model_for_engine("copilot", "sonnet") == "claude-sonnet-4.6"
+        assert _resolve_model_for_engine("copilot", "sonnet") == "claude-sonnet-5.6"
 
     def test_qwen_alias_resolved(self) -> None:
-        assert _resolve_model_for_engine("qwen", "coder") == "qwen-coder-plus"
+        assert _resolve_model_for_engine("qwen", "coder") == "qwen3.7-plus"
 
     def test_ollama_alias_resolved(self) -> None:
         assert _resolve_model_for_engine("ollama", "llama3") == "llama3"

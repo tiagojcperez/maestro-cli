@@ -867,23 +867,26 @@ class TestConstants:
         assert CONTEXT_WINDOWS["gemini-2.5-flash"] == 1_000_000
 
     def test_gemini_model_aliases_coverage(self) -> None:
-        assert GEMINI_MODEL_ALIASES["flash"] == "gemini-2.5-flash"
-        assert GEMINI_MODEL_ALIASES["pro"] == "gemini-2.5-pro"
-        assert GEMINI_MODEL_ALIASES["flash-lite"] == "gemini-2.5-flash-lite"
-        assert "flash-3" in GEMINI_MODEL_ALIASES
-        assert "pro-3" in GEMINI_MODEL_ALIASES
+        from maestro_cli.models import GEMINI_MODELS
+
+        # The Gemini CLI resolves its own aliases; Maestro passes them through.
+        for alias in ("flash", "flash-lite", "pro"):
+            assert alias in GEMINI_MODELS
+            assert alias not in GEMINI_MODEL_ALIASES
+        assert GEMINI_MODEL_ALIASES["flash-3"] == "gemini-3-flash-preview"
+        assert GEMINI_MODEL_ALIASES["pro-3"] == "gemini-3.1-pro-preview"
 
     def test_copilot_model_aliases_claude_and_gpt(self) -> None:
-        assert COPILOT_MODEL_ALIASES["haiku"] == "claude-haiku-4.5"
-        assert COPILOT_MODEL_ALIASES["sonnet"] == "claude-sonnet-4.6"
-        assert COPILOT_MODEL_ALIASES["opus"] == "claude-opus-4.6"
+        assert COPILOT_MODEL_ALIASES["haiku"] == "claude-haiku-5.5"
+        assert COPILOT_MODEL_ALIASES["sonnet"] == "claude-sonnet-5.6"
+        assert COPILOT_MODEL_ALIASES["opus"] == "claude-opus-5.6"
         assert COPILOT_MODEL_ALIASES["gemini-pro"] == "gemini-2.5-pro"
         assert COPILOT_MODEL_ALIASES["gemini-3-pro"] == "gemini-3-pro-preview"
 
     def test_qwen_model_aliases_coverage(self) -> None:
-        assert QWEN_MODEL_ALIASES["coder"] == "qwen-coder-plus"
-        assert QWEN_MODEL_ALIASES["max"] == "qwen-max"
-        assert QWEN_MODEL_ALIASES["qwq"] == "qwq-plus"
+        assert QWEN_MODEL_ALIASES["coder"] == "qwen3.7-plus"
+        assert QWEN_MODEL_ALIASES["max"] == "qwen4-max"
+        assert QWEN_MODEL_ALIASES["qwq"] == "qwen3.8-max"
         assert "coder-turbo" in QWEN_MODEL_ALIASES
 
     def test_validation_constants(self) -> None:
@@ -1061,6 +1064,13 @@ class TestOllamaAndJudgeConstants:
         assert OLLAMA_MODEL_ALIASES["qwen2.5-coder"] == "qwen2.5-coder"
         assert OLLAMA_MODEL_ALIASES["deepseek-coder-v2"] == "deepseek-coder-v2"
         assert OLLAMA_MODEL_ALIASES["starcoder2"] == "starcoder2"
+
+    @pytest.mark.parametrize("name", [
+        "qwen4", "qwen3.8", "qwen3.6", "qwen3.5", "qwen3-coder-next", "gemma4",
+        "devstral-2", "devstral-small-2", "mistral-5-nano", "nemotron-3.5-lightning",
+    ])
+    def test_ollama_late_2026_aliases(self, name: str) -> None:
+        assert OLLAMA_MODEL_ALIASES[name] == name
 
     def test_judge_set_constants(self) -> None:
         assert JUDGE_ON_FAIL_VALUES == {"fail", "warn", "retry"}

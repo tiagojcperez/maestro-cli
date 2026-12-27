@@ -98,6 +98,43 @@ tasks:
         report = estimate_plan(plan, tmp_path / "runs")
         assert report.task_estimates[0].model == "haiku"
 
+    @pytest.mark.parametrize("engine, model, priced_as", [
+        ("gemini", "flash", "gemini-3.8-flash"),
+        ("gemini", "pro-3.1", "gemini-3.1-pro-preview"),
+        ("qwen", "coder", "qwen3.7-plus"),
+        ("qwen", "max", "qwen4-max"),
+        ("claude", "opus[1m]", "opus"),
+        ("codex", "sol", "gpt-6.2-sol"),
+    ])
+    def test_alias_priced_from_its_own_row(
+        self, tmp_path: Path, engine: str, model: str, priced_as: str,
+    ) -> None:
+        from maestro_cli.runners import _estimate_cost_from_tokens, _load_pricing_table_for_engine
+
+        body = f"""
+version: 1
+name: est-demo
+tasks:
+  - id: t1
+    engine: {engine}
+    model: "{model}"
+    reasoning_effort: medium
+    prompt: "do a thing with enough words to count some tokens here please."
+"""
+        if engine != "codex":
+            body = body.replace("    reasoning_effort: medium\n", "")
+        plan = load_plan(str(_write_plan(tmp_path, body)))
+        estimate = estimate_plan(plan, tmp_path / "runs").task_estimates[0]
+        expected = _estimate_cost_from_tokens(
+            model=priced_as,
+            input_tokens=estimate.input_tokens,
+            cached_tokens=0,
+            output_tokens=estimate.output_tokens,
+            pricing=_load_pricing_table_for_engine(engine),
+        )
+        assert expected is not None
+        assert estimate.cost_usd == pytest.approx(expected)
+
     def test_local_engine_zero_cost(self, tmp_path: Path) -> None:
         body = """
 version: 1

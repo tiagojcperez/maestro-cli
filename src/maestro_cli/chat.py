@@ -28,6 +28,7 @@ from .models import (
     CODEX_MODEL_ALIASES,
     COPILOT_MODEL_ALIASES,
     GEMINI_MODEL_ALIASES,
+    GEMINI_MODELS,
     LLAMA_MODEL_ALIASES,
     OLLAMA_MODEL_ALIASES,
     QWEN_MODEL_ALIASES,
@@ -61,7 +62,7 @@ _CONTEXT_FILE_CHAR_LIMIT = 50_000
 _ENGINE_ALIASES: dict[str, dict[str, str]] = {
     "claude": dict.fromkeys(CLAUDE_MODELS, ""),  # alias → alias (identity for display)
     "codex": CODEX_MODEL_ALIASES,
-    "gemini": GEMINI_MODEL_ALIASES,
+    "gemini": {**dict.fromkeys(GEMINI_MODELS, ""), **GEMINI_MODEL_ALIASES},
     "copilot": COPILOT_MODEL_ALIASES,
     "qwen": QWEN_MODEL_ALIASES,
     "ollama": OLLAMA_MODEL_ALIASES,

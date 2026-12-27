@@ -211,7 +211,7 @@ def _heuristic_estimate(
     engine: str, model: str | None, prompt_text: str | None
 ) -> tuple[int, int, float | None, str]:
     """Return ``(input_tokens, output_tokens, cost_usd, note)``."""
-    from .runners import _estimate_cost_from_tokens, _normalize_model_for_pricing
+    from .runners import _estimate_cost_from_tokens, _resolve_model_for_pricing
 
     if prompt_text is None:
         return 0, 0, None, "prompt not resolvable; tokens not estimated"
@@ -222,7 +222,7 @@ def _heuristic_estimate(
     )
 
     pricing = _pricing_table_for(engine)
-    lookup_model = _normalize_model_for_pricing(model) or (model or "default")
+    lookup_model = _resolve_model_for_pricing(engine, model, []) or (model or "default")
     cost = _estimate_cost_from_tokens(
         model=lookup_model,
         input_tokens=input_tokens,

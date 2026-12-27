@@ -313,9 +313,9 @@ Complete guide with examples: [docs/PLAN_GUIDE.md](docs/PLAN_GUIDE.md)
 | **Claude** | `haiku`, `sonnet`, `opus`, `fable` | `low` to `max` (no `xhigh` on Opus 4.6 / Sonnet 4.6) | Per-token |
 | **Codex** | `luna`, `sol`, `astra` | `none` to `ultra` (per model) | Per-token |
 | **Gemini** | `flash`, `pro`, `pro-3.1` | N/A (use model selection) | Per-token |
-| **Copilot** | `sonnet`, `gpt-5.4-codex`, `gemini-pro` | N/A | Subscription |
-| **Qwen** | `coder`, `max`, `qwq` | N/A | Per-token |
-| **Ollama** | `llama4`, `qwen3-coder`, `deepseek-r1` | N/A | Free (local) |
+| **Copilot** | `sonnet`, `sol`, `gemini-flash` | N/A | Subscription |
+| **Qwen** | `coder`, `max`, `flash` | N/A | Per-token |
+| **Ollama** | `qwen4`, `qwen3-coder-next`, `gemma4` | N/A | Free (local) |
 | **Llama** | `llama3`, `llama4-scout`, `codellama` | N/A | Free (local, llama-cpp) |
 
 Set `model: auto` for automatic routing based on task complexity. Control bias with `routing_strategy: cost_optimized | quality_first | balanced`.

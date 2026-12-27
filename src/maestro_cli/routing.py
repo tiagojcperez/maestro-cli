@@ -40,7 +40,10 @@ _MODEL_TIERS: dict[str, dict[TierName, str]] = {
     # to the GPT-6 family aliases because the GPT-5.x tiers (5-mini / 5.4 /
     # 5.5) were retired from Codex for ChatGPT sign-in: luna = gpt-6-luna
     # ($0.10/$0.50 per M), sol = gpt-6.2-sol ($2/$10), astra = gpt-6.3-astra
-    # ($8/$40).
+    # ($8/$40). Gemini tiers are the Gemini CLI's own aliases (it picks the
+    # newest model the account can use). Copilot's `opus` (Opus 5.6) needs
+    # Copilot Pro+ or a business plan. Qwen: coder-turbo = qwen3.8-flash,
+    # coder = qwen3.7-plus, max = qwen4-max.
     "claude": {"low": "haiku", "medium": "sonnet", "high": "opus"},
     "codex": {"low": "luna", "medium": "sol", "high": "astra"},
     "gemini": {"low": "flash-lite", "medium": "flash", "high": "pro"},

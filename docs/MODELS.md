@@ -133,15 +133,38 @@ Mechanism: `-c model_reasoning_effort=<level>` config flag (injected automatical
 
 ## Gemini
 
-| Alias | Full Name | Cost |
-|-------|-----------|------|
-| `flash` | gemini-2.5-flash | $ |
-| `flash-lite` | gemini-2.5-flash-lite | $ |
-| `pro` | gemini-2.5-pro | $$ |
-| `flash-3` | gemini-3-flash-preview | $$ |
-| `pro-3` | gemini-3.1-pro-preview *(3-pro-preview retired)* | $$$ |
-| `pro-3.1` | gemini-3.1-pro-preview | $$$ |
-| `auto` | (system routes) | varies |
+`flash`, `flash-lite` and `pro` are the Gemini CLI's own aliases. Maestro passes them to
+`gemini -m` unchanged and the CLI picks the newest model your account can use, so they move
+with the CLI. Pin a full `gemini-...` ID to stay on one version.
+
+| Alias | Resolves to (Gemini CLI, Dec 2026) | Cost |
+|-------|------------------------------------|------|
+| `flash` | `gemini-3.8-flash` | $$ |
+| `flash-lite` | `gemini-3.5-flash-lite` | $ |
+| `pro` | `gemini-3.1-pro-preview` with preview access, otherwise the CLI's default Pro model | $$$ |
+| `flash-3` | `gemini-3-flash-preview` *(pinned by Maestro)* | $$ |
+| `pro-3` / `pro-3.1` | `gemini-3.1-pro-preview` *(pinned by Maestro)* | $$$ |
+| `auto` | Maestro's model routing (see below) | varies |
+
+Until 2.5.8 Maestro pinned `flash`, `flash-lite` and `pro` to Gemini 2.5. Google shut down
+`gemini-2.5-flash` and `gemini-2.5-pro` on 2026-12-01; `gemini-3-pro-preview` shut down on
+2026-03-09 and `gemini-3.1-flash-lite` shuts down on 2027-05-07.
+
+**Pricing per million tokens** (Google AI standard tier; the CLI aliases price as the model
+the CLI picks for an account with access to the newest models):
+
+| Model | Input | Cached Input | Output |
+|-------|-------|--------------|--------|
+| `gemini-3.8-flash` / `gemini-3.6-flash` | $1.50 | $0.15 | $7.50 |
+| `gemini-3.5-flash-lite` | $0.30 | $0.03 | $2.50 |
+| `gemini-3.1-flash-lite` | $0.25 | $0.025 | $1.50 |
+| `gemini-3.1-pro-preview` (prompt <= 200K tokens) | $2.00 | $0.20 | $12.00 |
+| `gemini-3-flash-preview` | $0.50 | $0.05 | $3.00 |
+| `gemini-2.5-flash-lite` | $0.10 | $0.01 | $0.40 |
+
+Gemini 3.8 Flash and 3.6 Flash cost half that (0.75 / 0.075 / 3.75) until 2026-12-31; the
+table lists the price from 2027-01-01. Gemini 3.1 Pro Preview bills $4 / $0.40 / $18 above
+200K input tokens. The Gemini 2.5 and 3.0 rows stay in the table for older runs.
 
 Gemini does not expose reasoning effort control. Use model selection (Pro vs Flash) instead.
 
@@ -151,45 +174,40 @@ Mechanism: model set via `-m <model>` flag (injected automatically by Maestro).
 
 ## Copilot (GitHub Copilot CLI)
 
-Access multiple model families via a single GitHub Copilot subscription (premium requests).
+Access multiple model families via a single GitHub Copilot subscription. The family aliases
+point at the newest model of each family; any full Copilot model ID that starts with
+`claude-`, `gpt-` or `gemini-` (for example `gpt-6-astra`, `gemini-4-hydrogen`) is accepted
+without a warning.
 
-### Claude models
+| Alias | Copilot model ID | Plans |
+|-------|------------------|-------|
+| `opus` | `claude-opus-5.6` | Pro+, Max, Business, Enterprise |
+| `sonnet` | `claude-sonnet-5.6` | all |
+| `haiku` | `claude-haiku-5.5` | all |
+| `fable` | `claude-fable-5.2` | Pro+, Max, Business, Enterprise |
+| `astra` | `gpt-6.3-astra` | Pro+, Max, Business, Enterprise |
+| `sol` | `gpt-6.2-sol` | Pro+, Max, Business, Enterprise |
+| `terra` | `gpt-6.1-terra` | all |
+| `luna` | `gpt-6-luna` | all |
+| `gpt-5.3-codex` | `gpt-5.3-codex` | all |
+| `gemini-flash` | `gemini-3.8-flash` | all |
 
-| Alias | Full Name |
-|-------|-----------|
-| `opus` | Claude Opus 4.6 |
-| `opus-fast` | Claude Opus 4.6 (fast mode) |
-| `opus-4.5` | Claude Opus 4.5 |
-| `sonnet` | Claude Sonnet 4.6 |
-| `sonnet-4.5` | Claude Sonnet 4.5 |
-| `sonnet-4` | Claude Sonnet 4 |
-| `haiku` | Claude Haiku 4.5 |
+Model availability follows your plan and your organization's model policy; check the
+`/model` picker in the Copilot CLI. Copilot Pro has no Opus, Fable, GPT-6.2 Sol or GPT-6.3
+Astra, so on that plan `model: auto` fails whenever it routes a task to the `opus` tier: pin
+`sonnet` there instead.
 
-### GPT models
+**Retired from Copilot.** These pinned aliases stay so that existing plans still validate,
+but Copilot no longer serves the models: `opus-fast` (Opus 4.6 fast, 2026-06-29), `opus-4.5`,
+`sonnet-4.5`, `sonnet-4`, `gpt-5.4-codex`, `gpt-5.2-codex`, `gpt-5.1-codex`,
+`gpt-5.1-codex-mini`, `gpt-5.1-codex-max`, `gpt-5.2`, `gpt-5.1`, `gpt-5-mini`, `gpt-4.1`,
+`gemini-pro` (Gemini 2.5 Pro, 2026-07-31) and `gemini-3-pro` (Gemini 3 Pro, 2026-03-26).
+Opus 4.6 and Sonnet 4.6, which `opus` and `sonnet` pointed at until 2.5.8, retired on
+2026-09-01. (`grok`/`grok-code-fast-1` was removed earlier, on 2026-05-15.)
 
-| Alias | Full Name |
-|-------|-----------|
-| `gpt-5.4-codex` | GPT-5.4-Codex |
-| `gpt-5.3-codex` | GPT-5.3-Codex |
-| `gpt-5.2-codex` | GPT-5.2-Codex |
-| `gpt-5.1-codex` | GPT-5.1-Codex |
-| `gpt-5.1-codex-mini` | GPT-5.1-Codex-Mini |
-| `gpt-5.1-codex-max` | GPT-5.1-Codex-Max |
-| `gpt-5.2` | GPT-5.2 |
-| `gpt-5.1` | GPT-5.1 |
-| `gpt-5-mini` | GPT-5 mini |
-| `gpt-4.1` | GPT-4.1 |
-
-### Gemini & other models
-
-| Alias | Full Name |
-|-------|-----------|
-| `gemini-pro` | Gemini 2.5 Pro |
-| `gemini-3-pro` | Gemini 3 Pro Preview |
-
-(`grok`/`grok-code-fast-1` was removed — retired from Copilot on 2026-05-15.)
-
-Copilot does not expose reasoning effort control. Use model routing for capability tiers. Cost is subscription-based (premium requests), not per-token.
+Copilot does not expose reasoning effort control. Use model routing for capability tiers.
+Copilot bills from the subscription, not per token, so Maestro reports no `cost_usd` for
+Copilot tasks.
 
 Mechanism: `copilot --autopilot --silent --no-color --model <model> -p <prompt>`.
 
@@ -199,17 +217,40 @@ Environment variables: `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN` (auth)
 
 ## Qwen
 
+Model IDs are Alibaba Model Studio (DashScope) IDs. Pin a full ID (`qwen3.7-max`, ...) to
+stay on one version.
+
 | Alias | Full Name | Cost |
 |-------|-----------|------|
-| `coder` | qwen-coder-plus | $$ |
-| `coder-turbo` | qwen-coder-turbo | $ |
-| `max` | qwen-max | $$$ |
-| `plus` | qwen-plus | $$ |
-| `qwq` | qwq-plus | $$ |
+| `coder` | `qwen3.7-plus` | $$ |
+| `coder-turbo` / `flash` | `qwen3.8-flash` | $ |
+| `max` | `qwen4-max` | $$$ |
+| `plus` | `qwen3.7-plus` | $$ |
+| `qwq` | `qwen3.8-max` | $$$ |
+
+Until 2.5.8 these aliases named `qwen-coder-plus`, `qwen-coder-turbo` and `qwq-plus`, which
+Alibaba retired on 2026-10-10, and `qwen-max` / `qwen-plus`, which retire on 2027-03-01.
+
+**Pricing per million tokens** (Model Studio, international deployment; cache hits bill at
+10% of input):
+
+| Model | Input | Cached Input | Output |
+|-------|-------|--------------|--------|
+| `qwen4-max` | $1.50 | $0.15 | $4.50 |
+| `qwen3.8-max` | $2.00 | $0.20 | $6.00 |
+| `qwen3.8-flash` | $0.15 | $0.015 | $0.47 |
+| `qwen3.7-max` | $2.50 | $0.25 | $7.50 |
+| `qwen3.7-plus` (prompt <= 256K tokens) | $0.40 | $0.04 | $1.60 |
+| `qwen3.6-plus` (prompt <= 256K tokens) | $0.50 | $0.05 | $3.00 |
+| `default` (fallback) | $2.00 | $0.50 | $8.00 |
+
+Above 256K input tokens, `qwen3.7-plus` bills $1.20 / $4.80 and `qwen3.6-plus` $2 / $6.
 
 Qwen does not expose reasoning effort control. Use model selection instead.
 
-Mechanism: `qwen --model <model> --prompt "<prompt>"`.
+Mechanism: `qwen --model <model> --prompt "<prompt>"`. Install with
+`npm install -g @qwen-code/qwen-code`; `maestro doctor` checks for `qwen` on PATH. (Before
+2.5.9 Maestro called `qwen-code`, an executable the package has never installed.)
 
 Environment variable: `DASHSCOPE_API_KEY` (auth).
 
@@ -239,6 +280,16 @@ Environment variable: `DASHSCOPE_API_KEY` (auth).
 | `gemma3` | gemma3 | Free |
 | `phi4` | phi4 | Free |
 | `gpt-oss` | gpt-oss | Free |
+| `qwen4` | qwen4 | Free |
+| `qwen3.8` | qwen3.8 | Free |
+| `qwen3.6` | qwen3.6 | Free |
+| `qwen3.5` | qwen3.5 | Free |
+| `qwen3-coder-next` | qwen3-coder-next | Free |
+| `gemma4` | gemma4 | Free |
+| `devstral-2` | devstral-2 | Free |
+| `devstral-small-2` | devstral-small-2 | Free |
+| `mistral-5-nano` | mistral-5-nano | Free |
+| `nemotron-3.5-lightning` | nemotron-3.5-lightning | Free |
 
 All Ollama models run locally -- zero API cost. Unknown model names are passed through as-is (supports any model available via `ollama pull`).
 
@@ -289,8 +340,8 @@ Complexity signals:
 |--------|-----|--------|------|
 | Claude | haiku | sonnet | opus |
 | Codex | luna | sol | astra *(GPT-6 family since 2026-12-27)* |
-| Gemini | flash-lite | flash | pro |
-| Copilot | haiku | sonnet | opus |
+| Gemini | flash-lite | flash | pro *(Gemini CLI aliases)* |
+| Copilot | haiku | sonnet | opus *(needs Copilot Pro+ or a business plan)* |
 | Qwen | coder-turbo | coder | max |
 | Ollama | phi3 | llama3 | mixtral |
 | Llama | llama-3.2-3b | llama-3-8b | codellama-13b |

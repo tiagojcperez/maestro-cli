@@ -11,8 +11,11 @@ from maestro_cli.runners import (
     _ENV_ALLOWLIST,
     _GEMINI_MODEL_ALIASES,
     _apply_execution_profile,
+    _estimate_cost_from_tokens,
+    _load_gemini_pricing_table,
     _normalize_gemini_args,
     _resolve_gemini_model,
+    _resolve_model_for_pricing,
     build_command,
 )
 
@@ -30,7 +33,7 @@ def _write_plan(tmp_path: Path, content: str) -> Path:
 
 class TestGeminiModelResolution:
     def test_alias_pro_resolves(self) -> None:
-        assert _resolve_gemini_model("pro") == "gemini-2.5-pro"
+        assert _resolve_gemini_model("pro") == "pro"
 
     def test_full_model_name_passthrough(self) -> None:
         assert _resolve_gemini_model("gemini-2.5-pro") == "gemini-2.5-pro"
@@ -44,6 +47,42 @@ class TestGeminiModelResolution:
     @pytest.mark.parametrize("alias,full_name", list(_GEMINI_MODEL_ALIASES.items()))
     def test_all_aliases_resolve(self, alias: str, full_name: str) -> None:
         assert _resolve_gemini_model(alias) == full_name
+
+    @pytest.mark.parametrize("alias", ["flash", "flash-lite", "pro"])
+    def test_cli_aliases_reach_the_gemini_cli(self, alias: str, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("maestro_cli.runners._resolve_executable", lambda x: [x])
+        plan = PlanSpec(version=1, name="p", defaults=PlanDefaults(), tasks=[])
+        task = TaskSpec(id="t", engine="gemini", model=alias, prompt="p")
+        cmd, _ = build_command(plan, task, Path("/tmp"))
+        assert cmd[cmd.index("-m") + 1] == alias
+
+
+class TestGeminiPricing:
+    @pytest.mark.parametrize("model, key", [
+        ("flash", "gemini-3.8-flash"),
+        ("flash-lite", "gemini-3.5-flash-lite"),
+        ("pro", "gemini-3.1-pro-preview"),
+        ("flash-3", "gemini-3-flash-preview"),
+        ("pro-3.1", "gemini-3.1-pro-preview"),
+        ("gemini-3.6-flash", "gemini-3.6-flash"),
+        ("gemini-2.5-flash", "gemini-2.5-flash"),
+    ])
+    def test_model_prices_from_its_row(self, model: str, key: str) -> None:
+        assert _resolve_model_for_pricing("gemini", model, []) == key
+        assert key in _load_gemini_pricing_table()
+
+    def test_no_model_has_no_price(self) -> None:
+        assert _resolve_model_for_pricing("gemini", None, []) is None
+
+    def test_flash_cost(self) -> None:
+        cost = _estimate_cost_from_tokens(
+            model=_resolve_model_for_pricing("gemini", "flash", []) or "",
+            input_tokens=1_000_000,
+            cached_tokens=1_000_000,
+            output_tokens=1_000_000,
+            pricing=_load_gemini_pricing_table(),
+        )
+        assert cost == pytest.approx(1.50 + 0.15 + 7.50)
 
 
 # ---------------------------------------------------------------------------
@@ -147,7 +186,7 @@ class TestBuildCommandGemini:
         cmd, _ = build_command(plan, task, Path("/tmp"))
         assert "-m" in cmd
         idx = cmd.index("-m")
-        assert cmd[idx + 1] == "gemini-2.5-flash"
+        assert cmd[idx + 1] == "flash"
 
     def test_full_model_name_in_command(self, monkeypatch) -> None:
         monkeypatch.setattr("maestro_cli.runners._resolve_executable", lambda x: [x])
@@ -165,7 +204,7 @@ class TestBuildCommandGemini:
         cmd, _ = build_command(plan, task, Path("/tmp"))
         assert "-m" in cmd
         idx = cmd.index("-m")
-        assert cmd[idx + 1] == "gemini-2.5-pro"
+        assert cmd[idx + 1] == "pro"
 
     def test_plan_defaults_args_applied(self, monkeypatch) -> None:
         monkeypatch.setattr("maestro_cli.runners._resolve_executable", lambda x: [x])
