@@ -70,10 +70,17 @@ def _downgrade_model(model: str | None) -> str | None:
     if not model:
         return None
     lowered = model.lower()
+    if "fable" in lowered:
+        return "opus"
     if "opus" in lowered:
         return "sonnet"
     if "sonnet" in lowered:
         return "haiku"
+    # Codex GPT-6 family ladder (family aliases from CODEX_MODEL_ALIASES).
+    if "astra" in lowered:
+        return "sol"
+    if "sol" in lowered:
+        return "luna"
     return None
 
 
@@ -85,6 +92,10 @@ def _upgrade_model(model: str | None) -> str | None:
         return "sonnet"
     if "sonnet" in lowered:
         return "opus"
+    if "luna" in lowered:
+        return "sol"
+    if "sol" in lowered:
+        return "astra"
     return None
 
 

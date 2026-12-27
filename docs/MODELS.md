@@ -8,30 +8,56 @@ Complete model alias tables for all supported engines.
 
 ## Claude
 
-| Alias | Best For | Cost |
-|-------|----------|------|
-| `haiku` | Simple tasks, quick checks (Haiku 4.5) | $ |
-| `sonnet` | Daily coding, implementation (Sonnet 4.6) | $$ |
-| `opus` | Complex reasoning, architecture, long-horizon agentic (resolves to Opus 4.8 since 2026-06) | $$$ |
-| `opusplan` | Plan with Opus, execute with Sonnet | $$-$$$ |
+Aliases are resolved by the Claude Code CLI itself (`claude --model <alias>`), so they
+move to the newest model of each family as the CLI updates. Pin a full model ID
+(`model: claude-opus-5-6`) to stay on one version; Maestro accepts any `claude-*` ID
+without a warning.
 
-**Pricing per million tokens** (Anthropic API, Apr 2026):
+| Alias | Resolves to (Anthropic API, Dec 2026) | Best For | Cost |
+|-------|----------------------------------------|----------|------|
+| `haiku` | Haiku 5.5 *(Haiku 4.5 on Bedrock / Vertex / Foundry)* | Simple tasks, quick checks, sub-tasks | $ |
+| `sonnet` | Sonnet 5.6 | Daily coding, implementation, reviews | $$ |
+| `opus` / `best` | Opus 5.6 | Complex reasoning, architecture, long-horizon agentic | $$$ |
+| `fable` | Fable 5.2 | The hardest, longest-running tasks | $$$$ |
+| `opusplan` | Opus 5.6 to plan, Sonnet 5.6 to execute | Plan-heavy work | $$-$$$ |
+| `default` | Your account's default (Opus 5.6 on most plans) | -- | varies |
 
-| Model | Input | Output |
-|-------|-------|--------|
-| Haiku 4.5 | $1.00 | $5.00 |
-| Sonnet 4.6 | $3.00 | $15.00 |
-| Opus 4.8 (and 4.7 / 4.6) | $5.00 | $25.00 |
+`opus[1m]`, `sonnet[1m]` and `opusplan[1m]` are accepted too; they only change anything
+when the alias resolves to an older model (Sonnet 4.6), since the current models already
+have a 1M context window.
 
-**Reasoning effort** (Opus 4.6 / 4.7 / 4.8 / Sonnet 4.6; ignored on Haiku):
-`low`, `medium`, `high` (default), `xhigh` *(Opus 4.7 / 4.8)*, `max` *(Opus 4.6 / 4.7 / 4.8 / Sonnet 4.6)*.
+**Pricing per million tokens** (Anthropic API, Dec 2026; Claude Code reports
+`total_cost_usd` itself, so this table is the fallback estimate and what
+`maestro estimate` uses):
 
-Per-model defaults: Opus 4.8 = `high`, Opus 4.7 = `xhigh`, Sonnet 4.6 = `high`; Haiku
-ignores effort. For Opus 4.8, `xhigh` is recommended for hard coding / agentic work,
-with `max` reserved for genuinely frontier problems. Adaptive
-thinking is the only thinking-on mode; extended thinking with explicit
-`budget_tokens` is rejected. Sampling parameters (`temperature`, `top_p`,
-`top_k`) at non-default values return 400.
+| Model | Full ID | Input | Cache hit | Output |
+|-------|---------|-------|-----------|--------|
+| Fable 5.2 | `claude-fable-5-2` | $8.00 | $0.20 | $40.00 |
+| Opus 5.6 / 5.5 | `claude-opus-5-6` / `claude-opus-5-5` | $4.00 | $0.20 | $20.00 |
+| Opus 5 / 4.8 / 4.7 / 4.6 | `claude-opus-5`, `claude-opus-4-8`, ... | $5.00 | $0.50 | $25.00 |
+| Sonnet 5.6 / 5.5 | `claude-sonnet-5-6` / `claude-sonnet-5-5` | $2.00 | $0.10 | $10.00 |
+| Sonnet 4.6 | `claude-sonnet-4-6` | $3.00 | $0.30 | $15.00 |
+| Haiku 5.5 (prompt <= 100K tokens) | `claude-haiku-5-5` | $0.10 | $0.01 | $0.50 |
+| Haiku 5.5 (prompt > 100K tokens) | `claude-haiku-5-5` | $0.50 | $0.05 | $2.50 |
+| Haiku 4.5 | `claude-haiku-4-5` | $1.00 | $0.10 | $5.00 |
+
+The table prices Haiku 5.5 at the <= 100K tier. Sonnet 4.5 retired on 2026-11-30 and Opus
+4.5 retires on 2027-01-22. Sonnet 4.6 left the Claude Code model list for Pro, Max and Ultra
+on 2026-12-17 (still reachable as `claude-sonnet-4-6`).
+
+**Reasoning effort**: `low`, `medium`, `high`, `xhigh`, `max`.
+
+| Model | Levels | Default |
+|-------|--------|---------|
+| Fable 5.2, Opus 5.5+, Sonnet 5.5+, Haiku 5.5 | all five | `medium` |
+| Opus 4.7 | all five | `xhigh` |
+| Opus 4.8, Opus 5, Sonnet 5 | all five | `high` |
+| Opus 4.6, Sonnet 4.6 | no `xhigh` (runs as `high`) | `high` |
+| Haiku 4.5 | none | -- |
+
+The current models default to `medium`, so set `reasoning_effort` explicitly where depth
+matters: `high` or `xhigh` for hard coding and agentic work, `max` only where evals show
+headroom. Thinking is adaptive and cannot be turned off on the 5.5/5.6 models.
 
 Mechanism: `CLAUDE_CODE_EFFORT_LEVEL=<level>` env var (injected automatically by Maestro).
 
@@ -39,40 +65,69 @@ Mechanism: `CLAUDE_CODE_EFFORT_LEVEL=<level>` env var (injected automatically by
 
 ## Codex
 
-| Alias | Full Name | Cost |
-|-------|-----------|------|
-| `5.5` | gpt-5.5 (latest, since 2026-04-23) | $$$$ |
-| `5.4` | gpt-5.4-codex *(alias kept for back-compat; canonical OpenAI ID is now `gpt-5.4`)* | $$$ |
-| `5.4-mini` | gpt-5.4-mini | $ |
-| `5.3` | gpt-5.3-codex | $$ |
-| `5.2` | gpt-5.2-codex | $$ |
-| `5.1` | gpt-5.1-codex | $$ |
-| `5` | gpt-5-codex | $$ |
-| `5-mini` | gpt-5-codex-mini | $ |
+OpenAI's current Codex models are the GPT-6 family. The family aliases point at the newest
+model of each family; pin the full `gpt-...` ID to stay on one version.
 
-> **Naming change**: Starting with `gpt-5.4`, OpenAI dropped the `-codex`
-> suffix from canonical model IDs — the standard model now powers Codex CLI
-> workloads directly. The `5.5` and `5.4-mini` aliases target the unsuffixed
-> names; the older `5.4` / `5.3` / `5.2` / `5.1` / `5` aliases keep the
-> historical `-codex` suffix for backward compatibility.
+| Alias | Full Name | Best For | Cost |
+|-------|-----------|----------|------|
+| `astra` | `gpt-6.3-astra` | Hardest code, app and research work | $$$$ |
+| `sol` | `gpt-6.2-sol` | Everyday coding, writing, multi-source work | $$ |
+| `terra` | `gpt-6.1-terra` | Fast, efficient work *(needs Codex CLI >= 0.159.0)* | $ |
+| `luna` | `gpt-6-luna` | Focused, high-volume tasks; the cheapest | $ |
 
-**Pricing per million tokens** (OpenAI API, Apr 2026):
+Other GPT-6 IDs Codex lists: `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`. Availability
+follows your plan or API project; `gpt-6.3-astra` may not appear for every account.
+
+**GPT-5.x retired from Codex for ChatGPT sign-in**: `gpt-5.4` / `gpt-5.4-mini` on
+2026-08-31, `gpt-5.3-codex-spark` on 2026-09-14, `gpt-5.5` on 2026-10-14, and `gpt-5.6-sol` /
+`gpt-5.6-terra` left the picker on 2026-12-02. API-key sessions keep them. The old aliases stay
+for existing plans:
+
+| Alias | Full Name |
+|-------|-----------|
+| `5.5` | gpt-5.5 |
+| `5.4` | gpt-5.4-codex *(bills as `gpt-5.4`)* |
+| `5.4-mini` | gpt-5.4-mini |
+| `5.3` | gpt-5.3-codex |
+| `5.2` | gpt-5.2-codex |
+| `5.1` | gpt-5.1-codex |
+| `5` | gpt-5-codex |
+| `5-mini` | gpt-5-codex-mini |
+
+**Pricing per million tokens** (OpenAI API standard tier, Dec 2026):
 
 | Model | Input | Cached Input | Output |
 |-------|-------|--------------|--------|
+| `gpt-6.3-astra` / `gpt-6.2-astra` | $8.00 | $0.40 | $40.00 |
+| `gpt-6-astra` | $10.00 | $1.00 | $50.00 |
+| `gpt-6.2-sol` / `gpt-6.1-sol` | $2.00 | $0.10 | $10.00 |
+| `gpt-6-sol` | $2.00 | $0.20 | $10.00 |
+| `gpt-6.1-terra` | $1.00 | $0.05 | $5.00 |
+| `gpt-6-luna` | $0.10 | $0.01 | $0.50 |
+| `gpt-5.6-sol` | $5.00 | $0.50 | $30.00 |
+| `gpt-5.6-terra` | $2.00 | $0.20 | $12.00 |
+| `gpt-5.6-luna` | $0.20 | $0.02 | $1.20 |
 | `gpt-5.5` | $5.00 | $0.50 | $30.00 |
-| `gpt-5.4` (and `gpt-5.4-codex` via alias) | $2.50 | $0.25 | $15.00 |
+| `gpt-5.4` (and `gpt-5.4-codex`) | $2.50 | $0.25 | $15.00 |
 | `gpt-5.4-mini` | $0.75 | $0.075 | $4.50 |
-| `gpt-5.3-codex` | $1.75 | $0.175 | $14.00 |
+| `gpt-5.4-nano` | $0.20 | $0.02 | $1.25 |
+| `gpt-5.3-codex` / `gpt-5.2` | $1.75 | $0.175 | $14.00 |
+| `gpt-5.1` | $1.25 | $0.125 | $10.00 |
 | `default` (fallback) | $2.00 | $0.50 | $8.00 |
 
-> Prompts > 272K input tokens are billed at 2× input / 1.5× output by OpenAI
-> for the full session — applies to standard, batch, and flex tiers. Override
-> via `MAESTRO_CODEX_PRICING_JSON` if your workloads regularly exceed that.
+> GPT-6.x, GPT-5.6, GPT-5.5 and GPT-5.4 bill "Long" rates (2× input, 1.5× output) for the
+> whole request above 272K input tokens. Codex with ChatGPT sign-in is billed by plan, so
+> these are API-equivalent estimates. Override via `MAESTRO_CODEX_PRICING_JSON` if your
+> workloads regularly exceed the threshold or use batch / flex / priority tiers.
 
-**Reasoning effort** (all models): `none` *(GPT-5.5+)*, `minimal`, `low`, `medium`, `high`, `xhigh`.
+**Reasoning effort**: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra`,
+`persistent` (the values the Codex CLI knows). Each model advertises its own subset: the
+GPT-6.x Astra and Sol models reject `none`, GPT-6.1 Sol also rejects `minimal`, GPT-6 Luna
+goes up to `max` but not `ultra`. When effort is omitted the models default to `medium`.
 
 Mechanism: `-c model_reasoning_effort=<level>` config flag (injected automatically by Maestro).
+
+`maestro doctor --full` reports the installed Codex CLI version and warns below 0.159.0.
 
 ---
 
@@ -232,8 +287,8 @@ Complexity signals:
 
 | Engine | Low | Medium | High |
 |--------|-----|--------|------|
-| Claude | haiku | sonnet | opus *(Opus 4.8 since 2026-06)* |
-| Codex | 5-mini | 5.4 | 5.5 *(bumped from 5.4 on 2026-04-27)* |
+| Claude | haiku | sonnet | opus |
+| Codex | luna | sol | astra *(GPT-6 family since 2026-12-27)* |
 | Gemini | flash-lite | flash | pro |
 | Copilot | haiku | sonnet | opus |
 | Qwen | coder-turbo | coder | max |

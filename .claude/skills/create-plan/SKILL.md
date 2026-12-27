@@ -117,7 +117,7 @@ defaults:
   stdout_tail_lines: 80
   edit_policy: efficient
   codex:
-    model: "5.4"
+    model: sol
     reasoning_effort: medium
     args: ["--dangerously-bypass-approvals-and-sandbox"]
 

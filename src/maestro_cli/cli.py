@@ -458,7 +458,10 @@ def _build_parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument(
         "--full",
         action="store_true",
-        help="Run extended integration checks (cache, knowledge, skills, plans, prior runs)",
+        help=(
+            "Run extended integration checks (engine CLI versions, cache, knowledge, "
+            "skills, plans, prior runs)"
+        ),
     )
     doctor_parser.add_argument(
         "--hardware",

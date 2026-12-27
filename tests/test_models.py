@@ -855,9 +855,12 @@ class TestConstants:
         assert "5-mini" in CODEX_MODEL_ALIASES
 
     def test_context_windows_has_claude_models(self) -> None:
-        for model in ("haiku", "sonnet", "opus"):
+        # The aliases resolve to 1M-context models on the Anthropic API;
+        # Haiku 4.5 (still the `haiku` target on Bedrock/Vertex) is 200K.
+        for model in ("haiku", "sonnet", "opus", "fable"):
             assert model in CONTEXT_WINDOWS
-            assert CONTEXT_WINDOWS[model] == 200_000
+            assert CONTEXT_WINDOWS[model] == 1_000_000
+        assert CONTEXT_WINDOWS["claude-haiku-4-5"] == 200_000
 
     def test_context_windows_has_gemini_models(self) -> None:
         assert "gemini-2.5-flash" in CONTEXT_WINDOWS
@@ -1069,7 +1072,10 @@ class TestOllamaAndJudgeConstants:
 class TestClaudeModelAndEffortConstants:
     def test_claude_models_set(self) -> None:
         from maestro_cli.models import CLAUDE_MODELS
-        assert CLAUDE_MODELS == {"haiku", "sonnet", "opus", "opusplan"}
+        assert CLAUDE_MODELS == {
+            "haiku", "sonnet", "opus", "opusplan", "fable", "best", "default",
+            "sonnet[1m]", "opus[1m]", "opusplan[1m]",
+        }
 
     def test_claude_reasoning_efforts(self) -> None:
         from maestro_cli.models import CLAUDE_REASONING_EFFORTS
@@ -1079,9 +1085,10 @@ class TestClaudeModelAndEffortConstants:
 
     def test_codex_reasoning_efforts(self) -> None:
         from maestro_cli.models import CODEX_REASONING_EFFORTS
-        # GPT-5.5 supports `none` (no reasoning) alongside the existing levels.
+        # GPT-5.5 added `none`; the GPT-6 family added `max`, `ultra` and
+        # `persistent` (the Codex CLI's ReasoningEffort enum, rust-v0.180.0).
         assert CODEX_REASONING_EFFORTS == {
-            "none", "minimal", "low", "medium", "high", "xhigh",
+            "none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent",
         }
 
     def test_copilot_models_is_set_of_aliases(self) -> None:

@@ -494,7 +494,7 @@ defaults:
   claude:
     model: sonnet
   codex:
-    model: "5.4"
+    model: sol
     reasoning_effort: medium
 
 tasks:
@@ -1286,7 +1286,7 @@ consolidated answer. The council pattern is `context_mode: council` plus a
         model: sonnet
         role: pragmatist
       - engine: codex
-        model: "5.4"
+        model: sol
         role: theoretician
       - engine: claude
         model: sonnet
@@ -1328,7 +1328,7 @@ council:
     theoretician: [pragmatist, safety]
   participants:
     - { engine: claude, model: sonnet, role: pragmatist }
-    - { engine: codex,  model: "5.4",  role: theoretician }
+    - { engine: codex,  model: sol,    role: theoretician }
     - { engine: claude, model: sonnet, role: safety }
 ```
 

@@ -5919,7 +5919,8 @@ class TestLoaderEdgeL3:
     def test_e008_codex_bad_reasoning(self, tmp_path: Path) -> None:
         self._load_err(
             tmp_path,
-            "version: 1\nname: x\ntasks:\n  - id: t1\n    engine: codex\n    prompt: hi\n    reasoning_effort: ultra\n",
+            # 2026-12-27: `ultra` became a valid Codex effort with GPT-6.
+            "version: 1\nname: x\ntasks:\n  - id: t1\n    engine: codex\n    prompt: hi\n    reasoning_effort: turbo\n",
             "reasoning_effort.*not valid",
         )
 

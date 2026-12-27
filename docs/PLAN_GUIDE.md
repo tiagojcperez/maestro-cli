@@ -102,7 +102,7 @@ tasks:
     model: haiku                        # Start with cheapest model
     escalation: [haiku, sonnet, opus]   # Auto-escalate on failure
     fallback_engine: codex              # Fall back to Codex on infra failure
-    fallback_model: "5.4"
+    fallback_model: sol
     agent: python-developer             # Agent role
     prompt: "Implement the feature..."
     consumes_contracts: [schema-contract] # Adds an implicit dependency edge
@@ -194,7 +194,7 @@ contracts / consensus blocks, then picks one of three tiers per engine:
 | Engine | Low tier | Mid tier | High tier |
 |---|---|---|---|
 | `claude` | haiku | sonnet | opus |
-| `codex` | gpt-5-codex-mini | gpt-5.4-codex | gpt-5.5 |
+| `codex` | luna (gpt-6-luna) | sol (gpt-6.2-sol) | astra (gpt-6.3-astra) |
 | `gemini` | flash-lite | flash | pro |
 | `copilot` | haiku | sonnet | opus |
 | `qwen` | coder-turbo | coder | max |
@@ -1060,7 +1060,7 @@ Each retry uses the next model tier. The AI gets more capable on each attempt.
 - id: implement
   engine: claude
   fallback_engine: codex
-  fallback_model: "5.4"
+  fallback_model: sol
 ```
 
 Triggers on infrastructure failures (CLI not found, API down, rate limits). Only activates on engine-level failures, not task logic failures.

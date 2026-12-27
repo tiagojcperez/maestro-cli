@@ -75,8 +75,8 @@ class TestResolveAutoModel:
 
     @pytest.mark.parametrize(
         ("engine", "tags", "expected"),
-        # Codex high tier moved 5.4 -> 5.5 on 2026-04-27 alongside the GPT-5.5 launch.
-        [("codex", ["critical"], "5.5")],
+        # 2026-12-27: Codex tiers moved to the GPT-6 family aliases.
+        [("codex", ["critical"], "astra")],
     )
     def test_codex_high_routes_correctly(
         self, engine: str, tags: list[str], expected: str
@@ -109,8 +109,8 @@ class TestResolveAutoModel:
         ("engine", "expected_low", "expected_high"),
         [
             ("claude", "haiku", "opus"),
-            # Codex high tier bumped 5.4 -> 5.5 on 2026-04-27 (GPT-5.5 launch).
-            ("codex", "5-mini", "5.5"),
+            # 2026-12-27: GPT-5.x retired from Codex for ChatGPT sign-in.
+            ("codex", "luna", "astra"),
             ("gemini", "flash-lite", "pro"),
             ("copilot", "haiku", "opus"),
             ("qwen", "coder-turbo", "max"),
@@ -131,7 +131,7 @@ class TestResolveAutoModel:
         ("engine", "expected_medium"),
         [
             ("claude", "sonnet"),
-            ("codex", "5.4"),
+            ("codex", "sol"),
             ("gemini", "flash"),
             ("copilot", "sonnet"),
             ("qwen", "coder"),
@@ -356,14 +356,13 @@ class TestScoreTaskComplexity:
             assert score == pytest.approx(baseline, abs=0.001), f"mode={mode} unexpectedly boosted score"
 
     def test_codex_medium_and_high_tiers_now_differ(self) -> None:
-        # 2026-04-27: post-GPT-5.5 launch, codex tiers are
-        # {"low": "5-mini", "medium": "5.4", "high": "5.5"} — medium and high
-        # now resolve to different models. Previously both were 5.4.
+        # 2026-12-27: codex tiers are {"low": "luna", "medium": "sol",
+        # "high": "astra"}, the GPT-6 family aliases.
         plan = _make_plan()
         medium_task = _make_task(prompt="x" * 100)          # score ~0.5 → medium
         high_task = _make_task(tags=["security"])             # score >= 0.8 → high
-        assert resolve_auto_model(medium_task, plan, "codex") == "5.4"
-        assert resolve_auto_model(high_task, plan, "codex") == "5.5"
+        assert resolve_auto_model(medium_task, plan, "codex") == "sol"
+        assert resolve_auto_model(high_task, plan, "codex") == "astra"
 
 
     def test_none_prompt_treated_as_zero_length(self) -> None:

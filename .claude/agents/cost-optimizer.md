@@ -112,7 +112,7 @@ When using lower-cost models, enforce all of the following:
 ```yaml
 defaults:
   codex:
-    model: "5.4"
+    model: sol
     reasoning_effort: medium       # Balanced — escalate per-task when needed
   claude:
     model: sonnet                  # Best cost/quality for implementation

@@ -3177,31 +3177,68 @@ from maestro_cli.runners import _normalize_model_for_pricing
 
 class TestNormalizeModelForPricing:
     """Tests for _normalize_model_for_pricing — resolves short aliases then maps to
-    canonical pricing-table keys (e.g. 'gpt-5.4' -> 'gpt-5.4-codex')."""
+    canonical pricing-table keys (e.g. 'gpt-5.4-codex' -> 'gpt-5.4')."""
 
     def test_none_returns_none(self) -> None:
         assert _normalize_model_for_pricing(None) is None
 
     def test_short_alias_resolved_to_full_then_canonical(self) -> None:
-        # "5.4" -> CODEX_MODEL_ALIASES["5.4"] = "gpt-5.4-codex" -> unchanged (already canonical)
-        assert _normalize_model_for_pricing("5.4") == "gpt-5.4-codex"
+        # "5.4" -> CODEX_MODEL_ALIASES["5.4"] = "gpt-5.4-codex" -> bills as gpt-5.4
+        assert _normalize_model_for_pricing("5.4") == "gpt-5.4"
 
-    def test_unsuffixed_log_alias_resolved_to_canonical(self) -> None:
-        # "gpt-5.4" appears in log headers; should map to "gpt-5.4-codex"
-        assert _normalize_model_for_pricing("gpt-5.4") == "gpt-5.4-codex"
+    def test_unsuffixed_name_is_already_canonical(self) -> None:
+        assert _normalize_model_for_pricing("gpt-5.4") == "gpt-5.4"
 
     @pytest.mark.parametrize("alias,expected", [
         ("gpt-5.3", "gpt-5.3-codex"),
-        ("gpt-5.2", "gpt-5.2-codex"),
-        ("gpt-5.1", "gpt-5.1-codex"),
+        ("gpt-5.2", "gpt-5.2"),
+        ("gpt-5.1", "gpt-5.1"),
         ("gpt-5",   "gpt-5-codex"),
         ("gpt-5-mini", "gpt-5-codex-mini"),
     ])
     def test_pricing_alias_variants(self, alias: str, expected: str) -> None:
         assert _normalize_model_for_pricing(alias) == expected
 
-    def test_fully_canonical_name_returned_unchanged(self) -> None:
-        assert _normalize_model_for_pricing("gpt-5.4-codex") == "gpt-5.4-codex"
+    def test_codex_suffixed_5_4_bills_as_gpt_5_4(self) -> None:
+        assert _normalize_model_for_pricing("gpt-5.4-codex") == "gpt-5.4"
+
+    @pytest.mark.parametrize("alias,expected", [
+        ("astra", "gpt-6.3-astra"),
+        ("sol", "gpt-6.2-sol"),
+        ("terra", "gpt-6.1-terra"),
+        ("luna", "gpt-6-luna"),
+    ])
+    def test_gpt6_family_aliases(self, alias: str, expected: str) -> None:
+        assert _normalize_model_for_pricing(alias) == expected
+
+    def test_every_pricing_alias_target_has_a_price_row(self) -> None:
+        # A target missing from the table silently falls back to "default"
+        # (the gpt-5.4 bug fixed on 2026-12-27).
+        from maestro_cli.runners import (
+            _CODEX_PRICING_MODEL_ALIASES,
+            _DEFAULT_CODEX_PRICING_RAW,
+        )
+        missing = {
+            alias: target
+            for alias, target in _CODEX_PRICING_MODEL_ALIASES.items()
+            if target not in _DEFAULT_CODEX_PRICING_RAW
+            and target not in {"gpt-5-codex", "gpt-5-codex-mini"}
+        }
+        assert missing == {}
+
+    @pytest.mark.parametrize("model,expected", [
+        ("5.4", (2.5, 0.25, 15.0)),
+        ("gpt-5.4-codex", (2.5, 0.25, 15.0)),
+        ("sol", (2.0, 0.10, 10.0)),
+        ("astra", (8.0, 0.40, 40.0)),
+        ("luna", (0.10, 0.01, 0.50)),
+    ])
+    def test_codex_models_get_their_own_price(
+        self, model: str, expected: tuple[float, float, float],
+    ) -> None:
+        from maestro_cli.runners import _load_codex_pricing_table
+        table = _load_codex_pricing_table()
+        assert table[_normalize_model_for_pricing(model) or ""] == expected
 
     def test_unknown_model_passed_through(self) -> None:
         # Models not in any alias map are returned verbatim
@@ -3602,13 +3639,12 @@ class TestExtractModelFromCommandLine:
     def test_returns_canonical_model_name(self) -> None:
         line = "command=codex exec --json -m gpt-5.4-codex"
         result = _extract_model_from_command_line(line)
-        assert result == "gpt-5.4-codex"
+        assert result == "gpt-5.4"
 
-    def test_normalizes_unsuffixed_alias(self) -> None:
-        # "gpt-5.4" in the log should normalize to "gpt-5.4-codex" via _normalize_model_for_pricing
+    def test_keeps_unsuffixed_name(self) -> None:
         line = "command=codex exec --json -m gpt-5.4"
         result = _extract_model_from_command_line(line)
-        assert result == "gpt-5.4-codex"
+        assert result == "gpt-5.4"
 
     def test_returns_none_when_no_command_prefix(self) -> None:
         line = "some random output line -m gpt-5.4-codex"

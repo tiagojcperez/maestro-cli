@@ -3589,7 +3589,7 @@ class TestExtractModelFromCommandLine6:
         from maestro_cli.runners import _extract_model_from_command_line
         line = "command=codex exec -m gpt-5.4-codex --some-flag"
         result = _extract_model_from_command_line(line)
-        assert result == "gpt-5.4-codex"
+        assert result == "gpt-5.4"
 
     def test_non_command_line_returns_none(self) -> None:
         from maestro_cli.runners import _extract_model_from_command_line

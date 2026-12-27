@@ -2289,72 +2289,110 @@ def _find_git_bash() -> str | None:
     return None
 
 
+def _token_price(
+    input_per_million: float,
+    cached_input_per_million: float,
+    output_per_million: float,
+) -> dict[str, float]:
+    return {
+        "input_per_million": input_per_million,
+        "cached_input_per_million": cached_input_per_million,
+        "output_per_million": output_per_million,
+    }
+
+
 # Model labels that commonly appear in `codex exec -m ...` output. These are
-# normalized to canonical keys used by the pricing table.
+# normalized to canonical keys used by the pricing table. Every target must be
+# a key of _DEFAULT_CODEX_PRICING_RAW, or the lookup falls to "default".
 _CODEX_PRICING_MODEL_ALIASES: dict[str, str] = {
-    "gpt-5.4": "gpt-5.4-codex",
+    # The "5.4" alias still sends `gpt-5.4-codex`; it bills as gpt-5.4.
+    "gpt-5.4-codex": "gpt-5.4",
     "gpt-5.3": "gpt-5.3-codex",
-    "gpt-5.2": "gpt-5.2-codex",
-    "gpt-5.1": "gpt-5.1-codex",
     "gpt-5": "gpt-5-codex",
     "gpt-5-mini": "gpt-5-codex-mini",
 }
 
 _DEFAULT_CODEX_PRICING_RAW: dict[str, dict[str, float]] = {
-    # Per-model pricing sourced from the OpenAI API pricing page, refreshed
-    # 2026-04-27. The "default" row is a conservative fallback for models we
-    # don't ship explicit prices for (older GPT-5.x snapshots, custom
-    # endpoints). Override via MAESTRO_CODEX_PRICING_JSON if your account uses
-    # batch / flex / priority pricing tiers.
-    "gpt-5.5": {
-        "input_per_million": 5.0,
-        "cached_input_per_million": 0.5,
-        "output_per_million": 30.0,
-    },
-    "gpt-5.4": {
-        "input_per_million": 2.5,
-        "cached_input_per_million": 0.25,
-        "output_per_million": 15.0,
-    },
-    "gpt-5.4-mini": {
-        "input_per_million": 0.75,
-        "cached_input_per_million": 0.075,
-        "output_per_million": 4.5,
-    },
-    "gpt-5.3-codex": {
-        "input_per_million": 1.75,
-        "cached_input_per_million": 0.175,
-        "output_per_million": 14.0,
-    },
-    "default": {
-        "input_per_million": 2.0,
-        "cached_input_per_million": 0.5,
-        "output_per_million": 8.0,
-    },
+    # Standard-tier prices from developers.openai.com/api/docs/pricing,
+    # refreshed 2026-12-27. GPT-6.x, GPT-5.6, GPT-5.5 and GPT-5.4 bill "Long"
+    # rates (2x input, 1.5x output) for the whole request above 272K input
+    # tokens; this table holds the standard rates. Codex with ChatGPT sign-in
+    # is billed by plan, not per token, so these are API-equivalent estimates.
+    # The "default" row is a conservative fallback for models we don't ship
+    # explicit prices for (older snapshots, custom endpoints). Override via
+    # MAESTRO_CODEX_PRICING_JSON for batch / flex / priority tiers.
+    "gpt-6.3-astra": _token_price(8.0, 0.40, 40.0),
+    "gpt-6.2-astra": _token_price(8.0, 0.40, 40.0),
+    "gpt-6-astra": _token_price(10.0, 1.0, 50.0),
+    "gpt-6.2-sol": _token_price(2.0, 0.10, 10.0),
+    "gpt-6.1-sol": _token_price(2.0, 0.10, 10.0),
+    "gpt-6-sol": _token_price(2.0, 0.20, 10.0),
+    "gpt-6.1-terra": _token_price(1.0, 0.05, 5.0),
+    "gpt-6-luna": _token_price(0.10, 0.01, 0.50),
+    "gpt-5.6-sol": _token_price(5.0, 0.50, 30.0),
+    "gpt-5.6-terra": _token_price(2.0, 0.20, 12.0),
+    "gpt-5.6-luna": _token_price(0.20, 0.02, 1.20),
+    "gpt-5.5": _token_price(5.0, 0.50, 30.0),
+    "gpt-5.4": _token_price(2.5, 0.25, 15.0),
+    "gpt-5.4-mini": _token_price(0.75, 0.075, 4.5),
+    "gpt-5.4-nano": _token_price(0.20, 0.02, 1.25),
+    "gpt-5.3-codex": _token_price(1.75, 0.175, 14.0),
+    "gpt-5.2": _token_price(1.75, 0.175, 14.0),
+    "gpt-5.1": _token_price(1.25, 0.125, 10.0),
+    "default": _token_price(2.0, 0.5, 8.0),
 }
 
+# Anthropic API list prices, refreshed 2026-12-27 from
+# platform.claude.com/docs/en/about-claude/pricing. Claude Code reports
+# `total_cost_usd` itself, so this table only matters when that is missing and
+# for `maestro estimate`. Alias rows price what the alias resolves to on the
+# Anthropic API (opus -> Opus 5.6, sonnet -> Sonnet 5.6, haiku -> Haiku 5.5,
+# fable -> Fable 5.2); on Bedrock / Vertex / Foundry `haiku` is still Haiku 4.5,
+# so pin the full ID there or override via MAESTRO_CLAUDE_PRICING_JSON.
+# Haiku 5.5 rows use the <=100K-token prompt tier; prompts over 100K tokens
+# bill at 5x ($0.50 / $0.05 / $2.50).
 _DEFAULT_CLAUDE_PRICING_RAW: dict[str, dict[str, float]] = {
-    "haiku": {
-        "input_per_million": 1.0,
-        "cached_input_per_million": 0.10,
-        "output_per_million": 5.0,
-    },
-    "sonnet": {
-        "input_per_million": 3.0,
-        "cached_input_per_million": 0.30,
-        "output_per_million": 15.0,
-    },
-    "opus": {
-        "input_per_million": 5.0,
-        "cached_input_per_million": 0.50,
-        "output_per_million": 25.0,
-    },
-    "opusplan": {
-        "input_per_million": 4.0,
-        "cached_input_per_million": 0.40,
-        "output_per_million": 20.0,
-    },
+    "haiku": _token_price(0.10, 0.01, 0.50),
+    "sonnet": _token_price(2.0, 0.10, 10.0),
+    "opus": _token_price(4.0, 0.20, 20.0),
+    # Opus while planning, Sonnet while executing: priced at the midpoint.
+    "opusplan": _token_price(3.0, 0.15, 15.0),
+    "fable": _token_price(8.0, 0.20, 40.0),
+    "claude-fable-5-2": _token_price(8.0, 0.20, 40.0),
+    "claude-fable-5-1": _token_price(10.0, 0.25, 50.0),
+    "claude-fable-5": _token_price(10.0, 1.0, 50.0),
+    "claude-opus-5-6": _token_price(4.0, 0.20, 20.0),
+    "claude-opus-5-5": _token_price(4.0, 0.20, 20.0),
+    "claude-opus-5": _token_price(5.0, 0.50, 25.0),
+    "claude-opus-4-8": _token_price(5.0, 0.50, 25.0),
+    "claude-opus-4-7": _token_price(5.0, 0.50, 25.0),
+    "claude-opus-4-6": _token_price(5.0, 0.50, 25.0),
+    "claude-sonnet-5-6": _token_price(2.0, 0.10, 10.0),
+    "claude-sonnet-5-5": _token_price(2.0, 0.10, 10.0),
+    "claude-sonnet-5": _token_price(2.0, 0.20, 10.0),
+    "claude-sonnet-4-6": _token_price(3.0, 0.30, 15.0),
+    "claude-haiku-5-5": _token_price(0.10, 0.01, 0.50),
+    "claude-haiku-4-5": _token_price(1.0, 0.10, 5.0),
 }
+
+# Claude Code aliases that bill like another table row.
+_CLAUDE_PRICING_MODEL_ALIASES: dict[str, str] = {
+    "best": "opus",
+    "default": "opus",
+}
+
+
+def _resolve_claude_pricing_model(task_model: str | None, _log_lines: list[str]) -> str | None:
+    """Map a Claude task model to its pricing-table key.
+
+    ``opus[1m]`` / ``sonnet[1m]`` price like the plain alias (the 1M window is
+    standard pricing on current models), and ``best`` / ``default`` price like
+    ``opus``.
+    """
+    if not task_model:
+        return None
+    model = task_model.removesuffix("[1m]")
+    return _CLAUDE_PRICING_MODEL_ALIASES.get(model, model)
 
 _DEFAULT_GEMINI_PRICING_RAW: dict[str, dict[str, float]] = {
     "gemini-2.5-flash-lite": {
@@ -3468,7 +3506,7 @@ def _ensure_builtin_engine_plugins_registered() -> None:
         build_command=_build_claude_command,
         doctor_probe=DoctorProbe(executable="claude"),
         load_pricing_table=_load_claude_pricing_table,
-        resolve_pricing_model=lambda task_model, _log_lines: task_model or None,
+        resolve_pricing_model=_resolve_claude_pricing_model,
         get_default_model=lambda plan: plan.defaults.claude.model,
     ))
     register_builtin_engine(EnginePlugin(

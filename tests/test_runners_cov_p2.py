@@ -511,5 +511,5 @@ class TestNormalizeModelForPricing:
 
     def test_pricing_alias_applied(self) -> None:
         # A raw model label that maps via _CODEX_PRICING_MODEL_ALIASES.
-        out = _normalize_model_for_pricing("gpt-5.4")
-        assert out == "gpt-5.4-codex"
+        out = _normalize_model_for_pricing("gpt-5.4-codex")
+        assert out == "gpt-5.4"

@@ -74,7 +74,7 @@ For exact field inventory, use `src/maestro_cli/models.py` (`PlanDefaults`,
 
 ## Engine Notes
 - Supported engines: `codex`, `claude`, `gemini`, `copilot`, `qwen`, `ollama`, `llama`
-- Codex aliases include `5.4`, `5.3`, `5-mini`
+- Codex aliases include `astra`, `sol`, `terra`, `luna` (GPT-6); `5.5`, `5.4`, `5-mini` remain for API-key sessions
 - Claude routing is still heavily used by `maestro scaffold`
 - If the environment is Codex-only or lacks Claude tokens, avoid plans that rely
   on `context_mode: summarized|map_reduce|recursive` or subjective judge flows

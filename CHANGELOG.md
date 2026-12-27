@@ -13,6 +13,30 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
+## [2.5.8] — 2026-12-27
+
+Model catalogue refresh for the two priority engines, Claude and Codex, checked on 2026-12-27 against Anthropic's and OpenAI's model and pricing pages, the Claude Code model docs, and the Codex CLI source (`rust-v0.180.0`).
+
+### Added
+- **Claude Code aliases `fable`, `best` and `default`**, plus `opus[1m]`, `sonnet[1m]` and `opusplan[1m]`, are known models now. Full IDs (`claude-opus-5-6`, `claude-fable-5-2`, `claude-opus-4-8`, ...) no longer raise the "may not be valid" warning, in tasks or in `maestro eval` judges.
+- **GPT-6 family aliases for Codex**: `astra` (`gpt-6.3-astra`), `sol` (`gpt-6.2-sol`), `terra` (`gpt-6.1-terra`, needs Codex CLI 0.159.0 or later) and `luna` (`gpt-6-luna`). Like Claude's aliases they point at the newest model of each family; pin the full `gpt-...` ID to stay on one version.
+- **Codex effort levels `max`, `ultra` and `persistent`**, the values the Codex CLI's `ReasoningEffort` enum knows. They were rejected with E008 before. Each model accepts its own subset.
+- **`maestro doctor --full` checks engine CLI versions.** It warns when the Codex CLI is older than 0.159.0 (the minimum for GPT-6.1 Terra) and reports the Claude Code version.
+- **`maestro suggest` model ladders** cover `fable` (down to `opus`) and the GPT-6 family (`luna` ↔ `sol` ↔ `astra`).
+
+### Changed
+- **`model: auto` on Codex routes to `luna` / `sol` / `astra`** instead of `5-mini` / `5.4` / `5.5`. OpenAI retired the GPT-5.x models from Codex for ChatGPT sign-in (`gpt-5.4` and `gpt-5.4-mini` on 2026-08-31, `gpt-5.5` on 2026-10-14), so the old tiers failed for those users. API-key sessions keep GPT-5.x, and the `5.x` aliases stay for existing plans.
+- **Claude pricing table** follows what the aliases resolve to on the Anthropic API: `opus` (Opus 5.6) $4 / $0.20 / $20 per MTok, `sonnet` (Sonnet 5.6) $2 / $0.10 / $10, `haiku` (Haiku 5.5, prompts up to 100K tokens) $0.10 / $0.01 / $0.50, `fable` (Fable 5.2) $8 / $0.20 / $40, with rows for the full IDs of the 5.x and 4.x models still served. It was still on the 4.x prices (`sonnet` $3 / $15). Claude Code reports `total_cost_usd` itself, so this mostly changes `maestro estimate` and the fallback estimate. On Bedrock, Vertex and Foundry `haiku` still resolves to Haiku 4.5: pin the ID there.
+- **Codex pricing table** adds the GPT-6.x, GPT-5.6, `gpt-5.4-nano`, `gpt-5.2` and `gpt-5.1` rows from OpenAI's standard tier.
+- **`CONTEXT_WINDOWS`** (informational) lists the Claude aliases at 1M tokens and adds the GPT-6 Astra/Sol windows.
+- **Docs**: `docs/MODELS.md`, `CLAUDE.md`, the plan guides, the agent policy tables and the README use the current models and effort defaults. The current Claude models (Fable 5.2, Opus 5.5+, Sonnet 5.5+, Haiku 5.5) default to `medium` effort, down from `high`, so the docs now say to set `reasoning_effort` explicitly where depth matters.
+
+### Fixed
+- **`model: auto` no longer warns on Claude and Codex tasks.** The loader checked `auto` against the alias lists and printed "Codex model 'auto' may not be valid" (or the Claude equivalent), although routing resolves it at dispatch.
+- **`gpt-5.4` was priced at the fallback rate.** Pricing normalised `gpt-5.4` to `gpt-5.4-codex`, which had no row, so the `5.4` alias and `gpt-5.4` were estimated at the `default` $2 / $0.50 / $8 instead of $2.50 / $0.25 / $15 per MTok (output under-estimated by about 47%). `gpt-5.4-codex` now bills as `gpt-5.4`, and a test checks that every pricing alias points at a real row. If you overrode `gpt-5.4-codex` in `MAESTRO_CODEX_PRICING_JSON`, rename the key to `gpt-5.4`.
+
+---
+
 ## [2.5.7] — 2026-12-27
 
 ### Added
