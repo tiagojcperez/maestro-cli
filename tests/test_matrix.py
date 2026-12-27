@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -264,6 +265,90 @@ tasks:
         for task in plan.tasks:
             assert task.judge is not None
             assert task.judge.preset == "code_quality"
+
+
+# ---------------------------------------------------------------------------
+# Matrix children keep every field of their parent
+# ---------------------------------------------------------------------------
+
+_FULL_TASK_BODY = """\
+    engine: claude
+    prompt: "Check the file"
+    allowed_tools: [Read, Grep]
+    on_grant_violation: fail
+    output_scope: ["docs/*.md"]
+    retry_strategy: exponential
+    max_retries: 1
+    retry_delay_sec: 2
+    worktree: true
+    tags: [docs]
+    judge:
+      criteria: ["Output is correct"]
+      timeout_sec: 90
+      quorum: 2
+      quorum_diversity: true
+"""
+
+_MATRIX_ONLY_FIELDS = {"id", "matrix", "matrix_parent", "matrix_values"}
+
+
+def _full_plan_yaml(workspace_root: Path, with_matrix: bool) -> str:
+    matrix = "    matrix:\n      file: [a.md, b.md]\n" if with_matrix else ""
+    return (
+        "version: 1\n"
+        "name: test\n"
+        f"workspace_root: {workspace_root.as_posix()}\n"
+        "tasks:\n"
+        "  - id: check\n"
+        f"{matrix}"
+        f"{_FULL_TASK_BODY}"
+    )
+
+
+class TestMatrixKeepsEveryField:
+    def test_fields_survive_expansion(self, tmp_path: Path) -> None:
+        plan = load_plan(_write_plan(tmp_path, _full_plan_yaml(tmp_path, True)))
+        assert len(plan.tasks) == 2
+        for task in plan.tasks:
+            assert task.allowed_tools == ["Read", "Grep"]
+            assert task.on_grant_violation == "fail"
+            assert task.output_scope == ["docs/*.md"]
+            assert task.retry_strategy == "exponential"
+            assert task.worktree is True
+            assert task.judge is not None
+            assert task.judge.timeout_sec == 90
+            assert task.judge.quorum_diversity is True
+
+    def test_child_matches_the_same_task_without_matrix(self, tmp_path: Path) -> None:
+        plain = load_plan(
+            _write_plan(tmp_path, _full_plan_yaml(tmp_path, False), "plain.yaml")
+        ).tasks[0]
+        children = load_plan(
+            _write_plan(tmp_path, _full_plan_yaml(tmp_path, True), "matrix.yaml")
+        ).tasks
+
+        for child in children:
+            for f in dataclasses.fields(TaskSpec):
+                if f.name in _MATRIX_ONLY_FIELDS:
+                    continue
+                assert getattr(child, f.name) == getattr(plain, f.name), f.name
+            assert child.matrix is None
+            assert child.matrix_parent == "check"
+
+    def test_children_do_not_share_mutable_fields(self, tmp_path: Path) -> None:
+        first, second = load_plan(
+            _write_plan(tmp_path, _full_plan_yaml(tmp_path, True))
+        ).tasks
+
+        first.allowed_tools.append("Write")
+        first.tags.append("extra")
+        assert first.judge is not None
+        first.judge.criteria.append("Another criterion")
+
+        assert second.allowed_tools == ["Read", "Grep"]
+        assert second.tags == ["docs"]
+        assert second.judge is not None
+        assert second.judge.criteria == ["Output is correct"]
 
 
 # ---------------------------------------------------------------------------
