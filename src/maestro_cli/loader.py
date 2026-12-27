@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import itertools
 import math
 import os
@@ -944,80 +945,14 @@ def _expand_matrix_tasks(tasks: list[TaskSpec]) -> list[TaskSpec]:
             child_id = f"{task.id}.{'.'.join(parts)}"
             matrix_values = {k: v for k, v in zip(keys, combo)}
 
-            child = TaskSpec(
-                id=child_id,
-                description=task.description,
-                depends_on=list(task.depends_on),
-                consistency_group=list(task.consistency_group),
-                reconcile_after=list(task.reconcile_after),
-                engine=task.engine,
-                command=task.command,
-                shell=task.shell,
-                agent=task.agent,
-                model=task.model,
-                reasoning_effort=task.reasoning_effort,
-                args=list(task.args),
-                prompt=task.prompt,
-                prompt_file=task.prompt_file,
-                prompt_md_file=task.prompt_md_file,
-                prompt_md_heading=task.prompt_md_heading,
-                workdir=task.workdir,
-                env=dict(task.env),
-                timeout_sec=task.timeout_sec,
-                allow_failure=task.allow_failure,
-                max_retries=task.max_retries,
-                retry_delay_sec=task.retry_delay_sec,
-                requires_clean_worktree=task.requires_clean_worktree,
-                pre_command=task.pre_command,
-                verify_command=task.verify_command,
-                context_from=list(task.context_from),
-                context_mode=task.context_mode,
-                context_budget_tokens=task.context_budget_tokens,
-                context_model=task.context_model,
-                workspace_index_exclude=list(task.workspace_index_exclude),
-                stdout_tail_lines=task.stdout_tail_lines,
-                append_system_prompt=task.append_system_prompt,
-                edit_policy=task.edit_policy,
-                when=task.when,
-                cache=task.cache,
-                negative_cache_ttl_sec=task.negative_cache_ttl_sec,
-                matrix=None,
-                matrix_parent=task.id,
-                matrix_values=matrix_values,
-                group=task.group,
-                checkpoint=task.checkpoint,
-                guard_command=task.guard_command,
-                assertions=[dict(a) for a in task.assertions],
-                contract_type=task.contract_type,
-                consumes_contracts=list(task.consumes_contracts),
-                tags=task.tags[:],
-                max_iterations=task.max_iterations,
-                requires_approval=task.requires_approval,
-                approval_message=task.approval_message,
-                escalation=list(task.escalation),
-                fallback_engine=task.fallback_engine,
-                fallback_model=task.fallback_model,
-                judge=(
-                    JudgeSpec(
-                        criteria=list(task.judge.criteria),
-                        pass_threshold=task.judge.pass_threshold,
-                        on_fail=task.judge.on_fail,
-                        model=task.judge.model,
-                        method=task.judge.method,
-                        aggregation=task.judge.aggregation,
-                        preset=task.judge.preset,
-                        quorum=task.judge.quorum,
-                        quorum_strategy=task.judge.quorum_strategy,
-                    )
-                    if task.judge is not None
-                    else None
-                ),
-            )
-            child.context_compact = task.context_compact
-            child.context_compaction = task.context_compaction
-            child.observation_block = task.observation_block
-            child.context_trust = task.context_trust
-            child.output_schema = task.output_schema
+            # Deep-copy the whole spec so every field reaches the child. A
+            # field-by-field copy silently dropped fields added later
+            # (allowed_tools, worktree, output_scope, judge.timeout_sec, ...).
+            child = copy.deepcopy(task)
+            child.id = child_id
+            child.matrix = None
+            child.matrix_parent = task.id
+            child.matrix_values = matrix_values
             child_ids.append(child_id)
             expanded.append(child)
 
