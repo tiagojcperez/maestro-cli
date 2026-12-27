@@ -515,11 +515,35 @@ def _parse_changed_files(diff_output: str) -> list[str]:
     return files_changed
 
 
+_CONFLICT_MARKER = "CONFLICT "
+_CONFLICT_PATH_SEPARATOR = " in "
+
+
+def _conflict_path(line: str) -> str | None:
+    """Return the path from a git ``CONFLICT (...): ... in <path>`` line.
+
+    The text after the last " in " that follows the first "CONFLICT ", as
+    ``re.search(r"CONFLICT .* in (.+)$", line)`` gave for a line with no
+    newline, without that pattern's quadratic backtracking.
+    """
+    start = line.find(_CONFLICT_MARKER)
+    if start < 0:
+        return None
+    rest = line[start + len(_CONFLICT_MARKER):]
+    end = len(rest)
+    while (sep := rest.rfind(_CONFLICT_PATH_SEPARATOR, 0, end)) >= 0:
+        path_at = sep + len(_CONFLICT_PATH_SEPARATOR)
+        if path_at < len(rest):
+            return rest[path_at:]
+        end = path_at - 1
+    return None
+
+
 def _parse_conflict_files(stdout: str, stderr: str) -> list[str]:
     conflict_files: list[str] = []
     combined = f"{stdout}\n{stderr}"
     for line in combined.splitlines():
-        match = re.search(r"CONFLICT .* in (.+)$", line.strip())
-        if match:
-            conflict_files.append(match.group(1).strip())
+        path = _conflict_path(line.strip())
+        if path is not None:
+            conflict_files.append(path.strip())
     return conflict_files

@@ -22,7 +22,11 @@ _TIMEOUT = 1800  # 30 minutes max
 
 
 async def _event_stream(run_path: Path, task_ids: list[str]) -> AsyncIterator[str]:
-    """Yield SSE events by polling the run directory for new results."""
+    """Yield SSE events by polling the run directory for new results.
+
+    Polling is deliberate: the run writes these files from its own thread,
+    or from another process, so there is no in-process signal to wait on.
+    """
     seen: set[str] = set()
     elapsed = 0.0
 

@@ -24,6 +24,8 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 - **Ten Ollama aliases**: `qwen4`, `qwen3.8`, `qwen3.6`, `qwen3.5`, `qwen3-coder-next`, `gemma4`, `devstral-2`, `devstral-small-2`, `mistral-5-nano` and `nemotron-3.5-lightning`.
 
 ### Fixed
+- **Regular expressions that could backtrack for seconds or minutes on long input now run in linear time.** SonarCloud flagged 18 of them (rule S8786). The two worst: the context compactor's pytest-block pattern took 55 s on a line of 4,000 `=` signs, and the C `typedef` symbol pattern took 75 s on 3,000 spaces. Both now take under a millisecond. The fixes cover context compaction, `when:` expressions, contract test counts, the version parsing in `maestro doctor --full`, structural symbol extraction (Java, C), skill frontmatter, batch output parsing, worktree conflict reporting, `watch` FIX summaries and model-family grouping in the cache. Results are unchanged. Each rewrite was compared with the pattern it replaces on seeded random input, and the `when:` parser on every short string.
+- **The web UI's shutdown hook runs even when the server stops on an error** (Sonar S9152).
 - **Qwen tasks call `qwen`, the executable the Qwen Code npm package installs.** Maestro called `qwen-code`, which no version of the package has shipped, so Qwen tasks failed with "command not found" and `maestro doctor` always reported the CLI missing. The doctor check is now `engine_qwen`, like the other engines.
 - **`maestro estimate` prices every engine's aliases the way a run does.** It resolved only Codex aliases, so a Gemini `flash` task got no price, a Qwen `coder` task got the fallback rate, and `opus[1m]` / `best` got none.
 

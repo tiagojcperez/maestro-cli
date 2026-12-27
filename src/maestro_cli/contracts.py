@@ -20,7 +20,24 @@ _SQL_TABLE_RE = re.compile(
     r"\b(?:CREATE|ALTER)\s+TABLE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?[`\"]?([A-Za-z0-9_.-]+)",
     re.IGNORECASE,
 )
-_HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$")
+# One whitespace, then the rest of the line; callers strip the group.
+_HEADING_RE = re.compile(r"^#{1,6}\s(.+)$")
+_DIGIT_RUN_RE = re.compile(r"\d+")
+_PASSED_WORD_RE = re.compile(r"\s+passed", re.IGNORECASE)
+_FAILED_WORD_RE = re.compile(r"\s+(?:failed|error)", re.IGNORECASE)
+_SKIPPED_WORD_RE = re.compile(r"\s+(?:skipped|pending|deselected)", re.IGNORECASE)
+
+
+def _first_count_before(body: str, word_re: re.Pattern[str]) -> int:
+    """Return the first number followed by whitespace and a *word_re* word, else 0.
+
+    Same result as ``re.search(r"(\\d+)\\s+<word>", body, re.IGNORECASE)``,
+    but each digit run is tried once, so long runs of digits stay linear.
+    """
+    for match in _DIGIT_RUN_RE.finditer(body):
+        if word_re.match(body, match.end()):
+            return int(match.group())
+    return 0
 
 
 def normalize_task_contract(
@@ -363,12 +380,9 @@ def _normalize_test_manifest(producer_task_id: str, body: str) -> TaskContract:
             total = passed + failed + skipped
     else:
         # Parse plain text like "10 passed, 2 failed" or "passed: 10, failed: 2"
-        passed_m = re.search(r"(\d+)\s+passed", body, re.IGNORECASE)
-        failed_m = re.search(r"(\d+)\s+(?:failed|error)", body, re.IGNORECASE)
-        skipped_m = re.search(r"(\d+)\s+(?:skipped|pending|deselected)", body, re.IGNORECASE)
-        passed = int(passed_m.group(1)) if passed_m else 0
-        failed = int(failed_m.group(1)) if failed_m else 0
-        skipped = int(skipped_m.group(1)) if skipped_m else 0
+        passed = _first_count_before(body, _PASSED_WORD_RE)
+        failed = _first_count_before(body, _FAILED_WORD_RE)
+        skipped = _first_count_before(body, _SKIPPED_WORD_RE)
         total = passed + failed + skipped
 
     if total == 0 and not passed and not failed:

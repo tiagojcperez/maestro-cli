@@ -822,7 +822,7 @@ def _compact_context(text: str) -> str:
     # 3. Compress stack traces (keep first + last frame)
     def _compress_traceback(m: re.Match[str]) -> str:
         tb_text: str = m.group(0)
-        frames: list[str] = re.findall(r' {2}File "[^"]+", line \d+[^\n]*\n[^\n]*\n', tb_text)
+        frames: list[str] = re.findall(r' {2}File "[^"]+", line \d[^\n]*\n[^\n]*\n', tb_text)
         if len(frames) <= 2:
             return tb_text
         header = "Traceback (most recent call last):\n"
@@ -851,8 +851,12 @@ def _compact_context(text: str) -> str:
                 kept.append(ln)
         return "\n".join(kept) + "\n" if kept else block
 
+    # A "===" run opening a line that names the test session, up to the next
+    # "===" run. ``(?<!=)`` starts each try at the start of a run, and the
+    # look-ahead checks the header once, so long "=" lines stay linear.
     text = re.sub(
-        r"={3,}[^\n]*test session starts[^\n]*\n[\s\S]*?(?:={3,}[^\n]*\n|$)",
+        r"(?<!=)={3}(?=[^\n]*test session starts)[^\n]*\n"
+        r"[\s\S]*?(?:(?<!=)={3}[^\n]*\n|$)",
         _compress_test_output,
         text,
         flags=re.IGNORECASE,
@@ -5281,7 +5285,7 @@ def _generate_eval_steps(
             stripped = line.strip()
             if not stripped:
                 continue
-            match = re.match(r"^\d+\s*[.)]\s*(.+)$", stripped)
+            match = re.match(r"^\d+\s*[.)]\s*(\S.*)$", stripped)
             if not match:
                 continue
             step = match.group(1).strip()
@@ -5546,7 +5550,9 @@ def _extract_json_from_text(text: str) -> dict[str, Any] | None:
         pass
 
     # 2 — markdown code block
-    block_match = re.search(r"```(?:json)?\s*\n(.*?)\n```", stripped, re.DOTALL)
+    # Spaces before the newline only; blank lines stay in the group, which
+    # json.loads ignores.
+    block_match = re.search(r"```(?:json)?[^\S\n]*\n(.*?)\n```", stripped, re.DOTALL)
     if block_match:
         try:
             data = json.loads(block_match.group(1))
@@ -7065,8 +7071,10 @@ _BATCH_PROMPT_FOOTER = (
     "`### Item N: <item_value>` followed by your response for that item."
 )
 
+# The name starts at the first non-space after the colon. The second branch
+# keeps the old match for a header with no name at the very end of the output.
 _BATCH_ITEM_DELIMITER_RE = re.compile(
-    r"^###\s*Item\s+\d+:\s*(.+)$", re.MULTILINE,
+    r"^###\s*Item\s+\d+:\s*(\S.*|[^\S\n])$", re.MULTILINE,
 )
 
 
