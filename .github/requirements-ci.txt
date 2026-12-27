@@ -18,6 +18,9 @@
 # --- test + type-check tooling ---
 pytest==9.0.3
 pytest-cov==7.1.0
+# Starlette's TestClient (tests/test_web_*.py) needs httpx. mcp 1.x pulled it in
+# transitively; mcp 2.x does not (it uses httpx2), so it is a test dep now.
+httpx==0.29.0
 coverage==7.13.5
 # mypy pinned to the version the codebase is verified against; newer releases
 # change unused-ignore / attribute checks and flag churn unrelated to the code.
@@ -37,7 +40,7 @@ textual==8.0.2
 fastapi==0.115.12
 uvicorn==0.34.0
 ag-ui-protocol==0.1.19
-mcp==1.30.0
+mcp==2.4.1
 opentelemetry-api==1.46.2
 opentelemetry-sdk==1.46.2
 opentelemetry-exporter-otlp==1.46.2

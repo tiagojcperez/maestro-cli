@@ -19,9 +19,18 @@ from typing import Any
 from .loader import load_plan
 from .errors import PlanValidationError
 
+# Supported SDK range: mcp>=1.30,<3. The decorators and run() used here
+# (tool(), resource(uri), prompt(title=), run(transport="stdio")) have the same
+# signatures in both majors; mcp 2.x only renamed the class FastMCP to
+# MCPServer and moved it to mcp.server.mcpserver.
+_MCP_SUPPORTED_RANGE = "mcp>=1.30,<3"
+
 try:
-    from mcp.server.fastmcp import FastMCP
-    mcp = FastMCP("maestro-cli")
+    try:
+        from mcp.server.mcpserver import MCPServer as _McpServer
+    except ImportError:  # pragma: no cover  (mcp 1.x; exercised by the CI mcp-1.x job)
+        from mcp.server.fastmcp import FastMCP as _McpServer  # type: ignore[attr-defined, no-redef, unused-ignore]
+    mcp = _McpServer("maestro-cli")
     _HAS_MCP = True
 except ImportError:  # pragma: no cover
     # MCP SDK not installed — define a no-op decorator for import compatibility
@@ -70,8 +79,23 @@ def _list_run_dirs(run_root: Path) -> list[Path]:
     )
 
 
+def _is_plain_name(value: str) -> bool:
+    """True if *value* is a single path component: no separators, not . or ..
+
+    Resource URIs carry run and task IDs that end up in filesystem paths. mcp
+    2.x rejects traversal in resource parameters by default, but mcp 1.x does
+    not (``maestro://runs/../manifest`` reached the project root), so the
+    handlers check for themselves.
+    """
+    if value in {"", ".", ".."} or "/" in value or "\\" in value:
+        return False
+    return Path(value).name == value
+
+
 def _find_run(run_id: str, run_root: Path | None = None) -> Path | None:
     """Find a run directory by ID (exact or prefix match)."""
+    if not _is_plain_name(run_id):
+        return None
     root = run_root or _find_run_root()
     if not root.is_dir():
         return None
@@ -475,6 +499,8 @@ def read_task_log(run_id: str, task_id: str) -> str:
     rp = _find_run(run_id)
     if rp is None:
         return f"Run '{run_id}' not found"
+    if not _is_plain_name(task_id):
+        return f"No log for task '{task_id}'"
     log = rp / f"{task_id}.log"
     if not log.exists():
         return f"No log for task '{task_id}'"
@@ -487,6 +513,8 @@ def read_task_result(run_id: str, task_id: str) -> str:
     rp = _find_run(run_id)
     if rp is None:
         return json.dumps({"error": f"Run '{run_id}' not found"})
+    if not _is_plain_name(task_id):
+        return json.dumps({"error": f"No result for task '{task_id}'"})
     result = rp / f"{task_id}.result.json"
     if not result.exists():
         return json.dumps({"error": f"No result for task '{task_id}'"})
@@ -506,15 +534,17 @@ def list_plans() -> str:
 
 @mcp.resource("maestro://plans/{name}")
 def read_plan(name: str) -> str:
-    """Read a plan YAML file by name."""
-    # Try direct path first
-    p = Path(name)
-    if p.exists():
-        return p.read_text(encoding="utf-8")
-    # Search in workspace
-    for plan_path in _list_plan_files():
-        if plan_path.name == name or plan_path.stem == name:
-            return plan_path.read_text(encoding="utf-8")
+    """Read a plan YAML file from the workspace, by file name or stem.
+
+    Only the YAML files that ``maestro://plans`` lists are served. Until 2.5.7
+    the name was first tried as a path, so any single-segment file in the
+    server's working directory (``.env``, for one) could be read through this
+    resource, and on mcp 1.x on Windows a backslash reached outside it.
+    """
+    if _is_plain_name(name):
+        for plan_path in _list_plan_files():
+            if plan_path.name == name or plan_path.stem == name:
+                return plan_path.read_text(encoding="utf-8")
     return f"Plan '{name}' not found"
 
 
@@ -630,11 +660,11 @@ def main() -> None:
             print("[maestro] error: MCP SDK not installed.")
             print("  Install with: pip install maestro-ai-cli[mcp]")
         else:
-            # mcp 2.x renamed FastMCP (and changed other APIs), so the import
-            # fails even though an SDK is installed.
+            # An SDK is installed but neither server class could be imported
+            # (a version outside the supported range, or a broken install).
             print(f"[maestro] error: MCP SDK {installed} is installed but not supported.")
-            print("  maestro's MCP server needs mcp>=1.30,<2.")
-            print("  Install with: pip install \"mcp>=1.30,<2\"")
+            print(f"  maestro's MCP server needs {_MCP_SUPPORTED_RANGE}.")
+            print(f"  Install with: pip install \"{_MCP_SUPPORTED_RANGE}\"")
         raise SystemExit(1)
     mcp.run(transport="stdio")
 

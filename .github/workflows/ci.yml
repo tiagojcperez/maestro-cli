@@ -60,7 +60,7 @@ jobs:
       - name: Install maestro-cli with optional extras
         run: pip install -e ".[live,web,tui,agui,mcp,otel]" -c .github/requirements-ci.txt
       - name: Install pytest (not a runtime dependency)
-        run: pip install pytest pytest-cov -c .github/requirements-ci.txt
+        run: pip install pytest pytest-cov httpx -c .github/requirements-ci.txt
       - name: Run test suite
         run: python -m pytest tests/ -q --cov=maestro_cli --cov-report=xml --cov-report=lcov --junitxml=junit.xml -o junit_family=legacy
       - name: Upload coverage to Codecov
@@ -92,6 +92,31 @@ jobs:
         with:
           project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
           coverage-reports: ./coverage.xml
+
+  # The [mcp] extra supports mcp>=1.30,<3. The main matrix runs the CI pin
+  # (mcp 2.x); this job runs the MCP server tests, including the real
+  # JSON-RPC-over-stdio exchange, against the 1.x floor so neither major can
+  # silently break. The floor is pinned here on purpose: it moves only when
+  # pyproject.toml's lower bound does.
+  mcp-1x:
+    name: test (mcp 1.x floor)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+      - name: Install maestro-cli with the mcp 1.x floor
+        # Reuse the CI constraints, minus their mcp pin, which targets 2.x.
+        run: |
+          grep -v '^mcp==' .github/requirements-ci.txt > "$RUNNER_TEMP/constraints-mcp1.txt"
+          pip install -e ".[mcp]" "mcp==1.30.0" pytest -c "$RUNNER_TEMP/constraints-mcp1.txt"
+      - name: Run MCP server tests
+        run: python -m pytest tests/test_mcp_server.py tests/test_mcp_server_cov.py -q
 
   mypy:
     name: mypy
