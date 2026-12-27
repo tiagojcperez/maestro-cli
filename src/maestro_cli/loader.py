@@ -78,6 +78,7 @@ from .errors import (
 )
 from .models import (
     ASSERTION_TYPES,
+    CLAUDE_MODEL_ID_PREFIX,
     CLAUDE_MODELS,
     CLAUDE_REASONING_EFFORTS,
     CLAUDE_TOOLS,
@@ -2389,18 +2390,23 @@ def validate_plan(plan: PlanSpec) -> None:
                 code=E011,
             )
 
-        if task.engine == "codex" and task.model:
+        # `model: auto` is resolved by routing.py at dispatch, not by the CLI.
+        if task.engine == "codex" and task.model and task.model != "auto":
             if not task.model.startswith("gpt-") and task.model not in _CODEX_MODEL_ALIASES:
                 plan.validation_warnings.append(
                     f"Task '{task.id}': Codex model '{task.model}' may not be valid. "
                     f"Known short aliases: {list(_CODEX_MODEL_ALIASES.keys())}"
                 )
 
-        if task.engine == "claude" and task.model:
-            if task.model not in CLAUDE_MODELS:
+        if task.engine == "claude" and task.model and task.model != "auto":
+            if (
+                task.model not in CLAUDE_MODELS
+                and not task.model.startswith(CLAUDE_MODEL_ID_PREFIX)
+            ):
                 plan.validation_warnings.append(
                     f"Task '{task.id}': Claude model '{task.model}' may not be valid. "
-                    f"Known models: {sorted(CLAUDE_MODELS)}"
+                    f"Known aliases: {sorted(CLAUDE_MODELS)}, "
+                    f"or a full model ID such as 'claude-opus-5-6'"
                 )
 
         if (

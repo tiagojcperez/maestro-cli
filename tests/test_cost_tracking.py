@@ -108,9 +108,11 @@ class TestPricingTables:
         assert "sonnet" in table
         assert "haiku" in table
         assert "opus" in table
+        # `sonnet` resolves to Sonnet 5.6 on the Anthropic API (2026-12).
         inp, cached, out = table["sonnet"]
-        assert inp == 3.0
-        assert out == 15.0
+        assert inp == 2.0
+        assert cached == 0.10
+        assert out == 10.0
 
     def test_gemini_pricing_defaults(self) -> None:
         table = _load_gemini_pricing_table()
@@ -189,8 +191,8 @@ class TestEstimateCostFromTokens:
             pricing=pricing,
         )
         assert cost is not None
-        # sonnet: 100k/1M * 3.0 + 50k/1M * 0.30 + 10k/1M * 15.0
-        expected = (100_000 / 1e6) * 3.0 + (50_000 / 1e6) * 0.30 + (10_000 / 1e6) * 15.0
+        # sonnet (Sonnet 5.6): 100k/1M * 2.0 + 50k/1M * 0.10 + 10k/1M * 10.0
+        expected = (100_000 / 1e6) * 2.0 + (50_000 / 1e6) * 0.10 + (10_000 / 1e6) * 10.0
         assert abs(cost - expected) < 0.001
 
     def test_gemini_estimation(self) -> None:

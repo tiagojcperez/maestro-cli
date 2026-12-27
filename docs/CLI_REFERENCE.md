@@ -124,7 +124,7 @@ Diagnose environment health: Python version, PyYAML, engine CLIs on PATH, custom
 |------|-------------|
 | `--json` | Machine-readable JSON output |
 | `--run-dir DIR` | Run directory to check (default: `.maestro-runs`) |
-| `--full` | Run extended checks for cache, knowledge, skills, plans, and prior runs |
+| `--full` | Run extended checks: engine CLI versions (`codex --version`, warning below 0.159.0, the minimum for GPT-6.1 Terra; `claude --version` as info), cache, knowledge, skills, plans, and prior runs |
 | `--hardware` | Report local hardware (GPU/VRAM via `nvidia-smi`), installed Ollama models, and llama.cpp `*.gguf` files, then exit. Powers hardware-aware `model: auto` routing for local engines. |
 
 `maestro doctor` always reports custom engine plugin discovery from the `maestro_cli.engines`

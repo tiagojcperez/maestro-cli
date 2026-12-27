@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -73,6 +75,59 @@ def _check_engine(
     if install_hint:
         detail += f". {install_hint}"
     return _result(check_name or f"engine_{name}", detail, "warn")
+
+
+# GPT-6.1 Terra (the `terra` alias) needs Codex CLI 0.159.0 or later.
+_CODEX_MIN_VERSION_FOR_GPT6: tuple[int, int, int] = (0, 159, 0)
+_CLI_VERSION_PATTERN = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+_CLI_VERSION_TIMEOUT_SEC = 15
+
+
+def _probe_cli_version(executable: str) -> tuple[int, int, int] | None:
+    """Return ``executable --version`` as a version tuple, or None."""
+    path = shutil.which(executable)
+    if not path:
+        return None
+    try:
+        proc = subprocess.run(
+            [path, "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=_CLI_VERSION_TIMEOUT_SEC,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = _CLI_VERSION_PATTERN.search(f"{proc.stdout}\n{proc.stderr}")
+    if not match:
+        return None
+    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+
+
+def _format_version(version: tuple[int, int, int]) -> str:
+    return ".".join(str(part) for part in version)
+
+
+def _check_engine_cli_versions() -> list[CheckResult]:
+    results: list[CheckResult] = []
+    codex = _probe_cli_version("codex")
+    if codex is not None:
+        if codex < _CODEX_MIN_VERSION_FOR_GPT6:
+            minimum = _format_version(_CODEX_MIN_VERSION_FOR_GPT6)
+            results.append(_result(
+                "engine_codex_version",
+                f"codex-cli {_format_version(codex)} is older than {minimum}, which "
+                f"GPT-6.1 Terra (model: terra) needs — run: npm install -g @openai/codex@latest",
+                "warn",
+            ))
+        else:
+            results.append(_result("engine_codex_version", f"codex-cli {_format_version(codex)}", "ok"))
+    claude = _probe_cli_version("claude")
+    if claude is not None:
+        results.append(_result("engine_claude_version", f"Claude Code {_format_version(claude)}", "info"))
+    return results
 
 
 def _check_git() -> CheckResult:
@@ -315,6 +370,7 @@ def run_doctor(
 
     if full:
         results.extend([
+            *_check_engine_cli_versions(),
             _check_cache_dir(),
             _check_knowledge_store(),
             _check_skill_registry(),

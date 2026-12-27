@@ -34,13 +34,15 @@ _MEDIUM_BOOST_TAGS: frozenset[str] = frozenset({
 
 # Model tier tables per engine
 _MODEL_TIERS: dict[str, dict[TierName, str]] = {
-    # Refreshed 2026-06 for GPT-5.5 and Claude Opus 4.8 (Anthropic). Claude
-    # `opus` alias auto-resolves to claude-opus-4-8.
-    # Codex high tier moved from 5.4 to 5.5; medium kept at 5.4 since 5.5
-    # is materially more expensive ($30/M output vs $15) and the medium
-    # tier is meant to be a sensible price/quality midpoint.
+    # Refreshed 2026-12-27. Claude aliases resolve in the Claude CLI (Anthropic
+    # API: haiku -> Haiku 5.5, sonnet -> Sonnet 5.6, opus -> Opus 5.6); `fable`
+    # is left out of auto-routing on purpose (twice Opus's price). Codex moved
+    # to the GPT-6 family aliases because the GPT-5.x tiers (5-mini / 5.4 /
+    # 5.5) were retired from Codex for ChatGPT sign-in: luna = gpt-6-luna
+    # ($0.10/$0.50 per M), sol = gpt-6.2-sol ($2/$10), astra = gpt-6.3-astra
+    # ($8/$40).
     "claude": {"low": "haiku", "medium": "sonnet", "high": "opus"},
-    "codex": {"low": "5-mini", "medium": "5.4", "high": "5.5"},
+    "codex": {"low": "luna", "medium": "sol", "high": "astra"},
     "gemini": {"low": "flash-lite", "medium": "flash", "high": "pro"},
     "copilot": {"low": "haiku", "medium": "sonnet", "high": "opus"},
     "qwen": {"low": "coder-turbo", "medium": "coder", "high": "max"},

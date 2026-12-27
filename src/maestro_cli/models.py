@@ -80,23 +80,50 @@ SuggestionCategory = Literal[
     "fix_failure_pattern", "tune_timeout",
 ]
 
-# Valid reasoning_effort values per engine
-CODEX_REASONING_EFFORTS: set[str] = {"none", "minimal", "low", "medium", "high", "xhigh"}
-# Claude effort levels expanded 2026-04-27: `xhigh` for Opus 4.7/4.8, `max` for
-# Opus 4.6/4.7/4.8 + Sonnet 4.6. Per-model defaults: Opus 4.8 = high, Opus 4.7 =
-# xhigh, Sonnet 4.6 = high; Haiku ignores effort. `max` is reserved for genuinely
-# frontier problems.
+# Valid reasoning_effort values per engine.
+# Codex: the wire values the Codex CLI's `ReasoningEffort` enum knows (checked
+# against codex-rs/protocol/src/openai_models.rs at rust-v0.180.0, 2026-12-27).
+# `max`, `ultra` and `persistent` arrived with the GPT-6 family; each model
+# advertises its own subset (GPT-6 Luna stops at `max`, GPT-6.x Astra/Sol reject
+# `none`), and the CLI sends the value through for the API to accept or reject.
+CODEX_REASONING_EFFORTS: set[str] = {
+    "none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent",
+}
+# Claude: the levels `claude --effort` / CLAUDE_CODE_EFFORT_LEVEL accept. Opus
+# 4.7+, Sonnet 5+, Haiku 5.5 and the Fable models take all five; Opus 4.6 and
+# Sonnet 4.6 have no `xhigh` (Claude Code runs it as `high`). Defaults since the
+# 5.5/5.6 generation: `medium` on Fable 5.2, Opus 5.5+, Sonnet 5.5+ and Haiku 5.5
+# (was `high`); Opus 4.7 = `xhigh`; older models = `high`.
 CLAUDE_REASONING_EFFORTS: set[str] = {"low", "medium", "high", "xhigh", "max"}
-CLAUDE_MODELS: set[str] = {"haiku", "sonnet", "opus", "opusplan"}
+# Aliases the Claude Code CLI resolves itself (`claude --model <alias>`). On the
+# Anthropic API: opus -> Opus 5.6, sonnet -> Sonnet 5.6, haiku -> Haiku 5.5,
+# fable -> Fable 5.2, best -> same as opus; on Bedrock / Vertex / Foundry `haiku`
+# still resolves to Haiku 4.5. Full model IDs (`claude-opus-5-6`, ...) are
+# accepted too: see CLAUDE_MODEL_ID_PREFIX.
+CLAUDE_MODELS: set[str] = {
+    "haiku", "sonnet", "opus", "opusplan", "fable", "best", "default",
+    "sonnet[1m]", "opus[1m]", "opusplan[1m]",
+}
+CLAUDE_MODEL_ID_PREFIX = "claude-"
 GEMINI_MODELS: set[str] = {
     "flash", "flash-lite", "pro", "auto",
     "flash-3", "pro-3", "pro-3.1",
 }
 CODEX_MODEL_ALIASES: dict[str, str] = {
-    # GPT-5.5 (April 2026) and 5.4 onwards drop the historical `-codex` suffix:
-    # the standard model now powers Codex CLI workloads. The 5.0-5.3 aliases
-    # still target the `-codex` variants, which are what those generations
-    # shipped with.
+    # GPT-6 family (current in Codex since late 2026). Family aliases point at
+    # the newest model of each family, like Claude's `opus`/`sonnet`; pin the
+    # full `gpt-...` ID to stay on one version. Astra = hardest work, Sol =
+    # everyday coding, Terra = fast/efficient (Codex CLI >= 0.159.0), Luna =
+    # cheapest, high-volume.
+    "astra": "gpt-6.3-astra",
+    "sol": "gpt-6.2-sol",
+    "terra": "gpt-6.1-terra",
+    "luna": "gpt-6-luna",
+    # GPT-5.x: retired from Codex for ChatGPT sign-in (5.4/5.4-mini on
+    # 2026-08-31, 5.5 on 2026-10-14); still served to API-key sessions, so the
+    # aliases stay for existing plans. GPT-5.5 and 5.4 onwards drop the
+    # historical `-codex` suffix; the 5.0-5.3 aliases still target the `-codex`
+    # variants, which are what those generations shipped with.
     "5.5": "gpt-5.5",
     "5.4": "gpt-5.4-codex",
     "5.4-mini": "gpt-5.4-mini",
@@ -414,12 +441,18 @@ RECURSIVE_CONTEXT_STAGES: set[str] = {"index", "extract", "brief"}
 
 # Context window sizes (tokens) per canonical model name — informational.
 CONTEXT_WINDOWS: dict[str, int] = {
-    # Claude
-    "haiku": 200_000,
-    "sonnet": 200_000,
-    "opus": 200_000,
-    "opusplan": 200_000,
-    # Codex
+    # Claude (aliases as resolved on the Anthropic API, 2026-12)
+    "haiku": 1_000_000,
+    "sonnet": 1_000_000,
+    "opus": 1_000_000,
+    "opusplan": 1_000_000,
+    "fable": 1_000_000,
+    "claude-haiku-4-5": 200_000,
+    # Codex (default context as listed for Codex, 2026-12)
+    "gpt-6.3-astra": 272_000,
+    "gpt-6.2-astra": 272_000,
+    "gpt-6.2-sol": 500_000,
+    "gpt-6.1-sol": 500_000,
     "gpt-5.3-codex": 400_000,
     "gpt-5.2-codex": 400_000,
     "gpt-5.1-codex": 400_000,

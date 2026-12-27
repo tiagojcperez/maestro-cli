@@ -7,7 +7,7 @@ It schedules tasks as a DAG (Directed Acyclic Graph), running them via `codex`, 
 
 - **Package name**: `maestro-ai-cli` (importable as `maestro_cli`)
 - **CLI entry point**: `maestro` (or `py -m maestro_cli`)
-- **Version**: 2.5.7
+- **Version**: 2.5.8
 - **Python**: >=3.11 (uses PEP 604 `X | Y` unions, `from __future__ import annotations`)
 - **Dependencies**: PyYAML core only; optional `[live]` (rich), `[tui]` (textual), `[web]` (fastapi+uvicorn), `[agui]` (ag-ui-protocol), `[mcp]` (mcp SDK), `[otel]` (OpenTelemetry OTLP exporter)
 
@@ -408,64 +408,65 @@ maestro shell [--plan <path>]
 
 #### Engine: `claude` (Claude Code CLI)
 
-| Model Alias | Full Name | Best For | Cost |
-|-------------|-----------|----------|------|
-| `haiku` | Haiku 4.5 | Simple tasks, quick checks, linting | $ |
-| `sonnet` | Sonnet 4.6 | Daily coding, implementation, reviews | $$ |
-| `opus` | Opus 4.8 | Complex reasoning, architecture, agentic coding (latest, since 2026-06) | $$$ |
+| Model Alias | Resolves to (Anthropic API) | Best For | Cost |
+|-------------|-----------------------------|----------|------|
+| `haiku` | Haiku 5.5 (Haiku 4.5 on Bedrock / Vertex / Foundry) | Simple tasks, quick checks, linting | $ |
+| `sonnet` | Sonnet 5.6 | Daily coding, implementation, reviews | $$ |
+| `opus` / `best` | Opus 5.6 | Complex reasoning, architecture, agentic coding | $$$ |
+| `fable` | Fable 5.2 | The hardest, longest-running tasks | $$$$ |
 | `opusplan` | Opus→Sonnet | Plan with Opus, execute with Sonnet | $$-$$$ |
 
-The `opus` alias resolves to the latest Opus shipped via the Claude CLI (currently
-Opus 4.8, requires Claude Code v2.1.154+). Pin `claude-opus-4-7` (or `claude-opus-4-6`)
-explicitly if you need a previous generation. Opus pricing is unchanged from 4.7.
+The Claude CLI resolves the aliases itself, so they move with the CLI (state on
+2026-12-27, Claude Code 2.1.358). Pin a full ID (`claude-opus-5-6`,
+`claude-opus-4-8`, ...) to stay on one version; Maestro accepts any `claude-*`
+ID without a warning, and `opus[1m]` / `sonnet[1m]` / `default` as aliases.
+Prices per MTok (input / cache hit / output): Fable 5.2 $8 / $0.20 / $40,
+Opus 5.6 $4 / $0.20 / $20, Sonnet 5.6 $2 / $0.10 / $10, Haiku 5.5 $0.10 / $0.01
+/ $0.50 for prompts up to 100K tokens. Full table in `docs/MODELS.md`.
 
-**Reasoning effort** (Opus 4.6 / 4.7 / 4.8 / Sonnet 4.6 — ignored on Haiku):
+**Reasoning effort** (all five levels on Fable, Opus 4.7+, Sonnet 5+, Haiku 5.5; Opus 4.6 / Sonnet 4.6 have no `xhigh`; Haiku 4.5 ignores effort):
 
 | Level | Behaviour | Use When |
 |-------|-----------|----------|
 | `low` | Most efficient, scoped tasks | Subagents, simple lookups, latency-sensitive work |
-| `medium` | Balanced cost/quality | Standard agentic workflows, the average task |
-| `high` | Deep reasoning (default for Opus 4.8 / 4.6 + Sonnet 4.6) | Complex coding, nuanced analysis, tool-heavy work |
-| `xhigh` | Extended capability for long-horizon work (Opus 4.7 / 4.8) | Agentic coding > 30 min, repeated tool calling, exploratory search. **Default for Opus 4.7; recommended for hard Opus 4.8 coding/agentic** |
-| `max` | Absolute maximum capability (Opus 4.6 / 4.7 / 4.8 / Sonnet 4.6) | Genuinely frontier problems where evals show measurable headroom over `xhigh` |
+| `medium` | Balanced cost/quality (**default on Fable 5.2, Opus 5.5+, Sonnet 5.5+, Haiku 5.5**) | Standard agentic workflows, the average task |
+| `high` | Deep reasoning (default on Opus 4.8 / 5, Sonnet 5, Opus 4.6, Sonnet 4.6) | Complex coding, nuanced analysis, tool-heavy work |
+| `xhigh` | Extended capability for long-horizon work (default on Opus 4.7) | Agentic coding > 30 min, repeated tool calling, exploratory search |
+| `max` | Absolute maximum capability | Genuinely frontier problems where evals show measurable headroom over `xhigh` |
 
-**Opus 4.7 / 4.8 specifics**: adaptive thinking is the only thinking-on mode (extended
-thinking removed). Sampling parameters (`temperature`, `top_p`, `top_k`) are
-rejected — return 400 if non-default. New tokenizer uses ~1.0–1.35× more tokens
-for the same text (varies by content); update `max_tokens` to leave headroom.
-1M context window at standard pricing, 128k max output, knowledge cutoff Jan 2026.
+The current models default to `medium` (down from `high`), so set
+`reasoning_effort` explicitly where depth matters. Thinking is adaptive and
+cannot be turned off on the 5.5 / 5.6 models; sampling parameters are rejected.
 
 **CLI mechanism**: `CLAUDE_CODE_EFFORT_LEVEL=<level>` (env var, injected automatically by Maestro).
 
 #### Engine: `codex` (OpenAI Codex CLI)
 
-| Model ID | Best For | Cost |
-|----------|----------|------|
-| `gpt-5.5` | Most capable; 1.05M context, 128k output (latest, since 2026-04-23) | $$$$ |
-| `gpt-5.4` | Standard frontier coding | $$$ |
-| `gpt-5.4-mini` | Responsive coding tasks, subagents | $ |
-| `gpt-5.3-codex` | Complex software engineering (last `-codex` suffixed model) | $$ |
-| `gpt-5.3-codex-spark` | Near-instant real-time iteration (research preview) | varies |
-| `gpt-5.2-codex` | Advanced coding (previous gen) | $$ |
-| `gpt-5.1-codex` | Stable, well-tested | $$ |
-| `gpt-5-codex-mini` | Fast, lightweight tasks | $ |
+| Alias | Model ID | Best For | Cost |
+|-------|----------|----------|------|
+| `astra` | `gpt-6.3-astra` | Hardest code, app and research work | $$$$ |
+| `sol` | `gpt-6.2-sol` | Everyday coding, writing, multi-source work | $$ |
+| `terra` | `gpt-6.1-terra` | Fast, efficient work (needs Codex CLI >= 0.159.0) | $ |
+| `luna` | `gpt-6-luna` | Focused, high-volume tasks; the cheapest | $ |
 
-> **Naming change**: Starting with `gpt-5.4`, OpenAI dropped the `-codex` suffix
-> from canonical model IDs — the standard model now powers Codex CLI workloads
-> directly. Maestro's `"5.4"` alias still maps to `gpt-5.4-codex` for backward
-> compatibility, but new aliases (`"5.5"`, `"5.4-mini"`) target the unsuffixed
-> names. Pin the explicit model ID if you need predictability.
+> **GPT-5.x retired from Codex for ChatGPT sign-in** (`gpt-5.4` / `gpt-5.4-mini`
+> 2026-08-31, `gpt-5.5` 2026-10-14, `gpt-5.6-*` left the picker 2026-12-02). API-key
+> sessions keep them, so the `"5.5"`, `"5.4"`, `"5.4-mini"`, `"5.3"` ... aliases stay
+> for existing plans. `"5.4"` still sends `gpt-5.4-codex`, which bills as `gpt-5.4`.
 
-**Reasoning effort** (all models; `none` and `xhigh` are GPT-5.5 additions):
+**Reasoning effort** (each model advertises its own subset; omitted = `medium`):
 
 | Level | Behaviour | Use When |
 |-------|-----------|----------|
-| `none` | No reasoning step (GPT-5.5+) | Pure generation tasks, latency-sensitive |
+| `none` | No reasoning step (not on GPT-6.x Astra / Sol) | Pure generation tasks, latency-sensitive |
 | `minimal` | Barely reasons, fastest | Trivial edits, file renames |
-| `low` | Quick reasoning | Simple implementations |
+| `low` | Quick reasoning ("Light" in the Codex UI) | Simple implementations |
 | `medium` | Default, balanced | Standard coding tasks |
 | `high` | Deep analysis | Complex logic, algorithms, refactors |
-| `xhigh` | Maximum reasoning | Non-latency-sensitive, hardest problems |
+| `xhigh` | Extra-high reasoning | Non-latency-sensitive, hardest problems |
+| `max` | Maximum reasoning (GPT-6 family) | Problems where `xhigh` still falls short |
+| `ultra` | Beyond `max`, where the model offers it (not GPT-6 Luna) | Measured frontier headroom only |
+| `persistent` | Model-defined level the Codex CLI passes through | Only when the model advertises it |
 
 **CLI mechanism**: `-c model_reasoning_effort=<level>` (config override flag, injected automatically by Maestro).
 
@@ -577,12 +578,12 @@ All models run locally via llama.cpp — zero API cost. Unknown model names are 
 ```yaml
 defaults:
   codex:
-    model: "5.4"
-    reasoning_effort: medium       # minimal|low|medium|high|xhigh
+    model: sol
+    reasoning_effort: medium       # none|minimal|low|medium|high|xhigh|max|ultra (per model)
     args: []
   claude:
     model: sonnet
-    reasoning_effort: high         # low|medium|high (Opus only)
+    reasoning_effort: high         # low|medium|high|xhigh|max (current models default to medium)
     args: []
   gemini:
     model: flash
@@ -639,7 +640,7 @@ Maestro logs show `[model@effort]` tags:
 ```
 [maestro] starting security-audit [opus@high]: Audit authentication flow
 [maestro] starting simple-fix [haiku]: Fix the typo in README
-[maestro] starting codex-task [gpt-5.4-codex@xhigh]: Optimize scheduler
+[maestro] starting codex-task [gpt-6.2-sol@xhigh]: Optimize scheduler
 [maestro] starting copilot-review [gpt-5.4-codex]: Review changes
 ```
 
@@ -660,9 +661,9 @@ This policy is mandatory for agents creating or editing Maestro plans.
 | **QA validation** | `claude` + `sonnet` | — |
 | **Architecture / security audit** | `claude` + `opus` | `high` |
 | **Cross-module refactor** | `claude` + `opus` | `medium` |
-| **Codex standard task** | `codex` + `5.4` | `medium` |
-| **Codex complex problem** | `codex` + `5.4` | `high` or `xhigh` |
-| **Codex trivial task** | `codex` + `5.4` | `low` or `minimal` |
+| **Codex standard task** | `codex` + `sol` | `medium` |
+| **Codex complex problem** | `codex` + `astra` | `high` or `xhigh` |
+| **Codex trivial / high-volume task** | `codex` + `luna` | `low` |
 | **Gemini standard task** | `gemini` + `flash` | — |
 | **Gemini complex task** | `gemini` + `pro` | — |
 | **Copilot standard task** | `copilot` + `sonnet` | — |
@@ -680,11 +681,11 @@ This policy is mandatory for agents creating or editing Maestro plans.
 ```yaml
 defaults:
   codex:
-    model: "5.4"
+    model: sol
     reasoning_effort: medium
   claude:
     model: sonnet
-    # reasoning_effort omitted — sonnet doesn't use it
+    # reasoning_effort omitted — Sonnet 5.6 defaults to medium; set high for hard work
   gemini:
     model: flash
   copilot:
@@ -707,7 +708,8 @@ Escalate model tier only when at least one condition applies:
 - concurrency/scheduler invariants at risk → `opus` + `high`
 - large cross-module refactors with repeated low-tier failure → `opus` + `medium`
 - quality gate failures remain after one scoped retry → escalate model or effort
-- codex task fails at `medium` → retry at `high` before escalating to `xhigh`
+- codex task fails at `medium` → retry at `high` before escalating to `xhigh`,
+  then from `sol` to `astra`
 - if Claude tokens are unavailable, prefer Codex `raw` context plus deterministic
   `verify_command` / `guard_command` before reaching for `summarized`,
   `map_reduce`, or subjective judge flows
@@ -835,8 +837,12 @@ Short aliases for Codex model names (defined in `models.py:CODEX_MODEL_ALIASES`)
 
 | Alias | Full Model Name |
 |-------|----------------|
-| `"5.5"` | `gpt-5.5` (latest, since 2026-04-23) |
-| `"5.4"` | `gpt-5.4-codex` (kept for back-compat; canonical OpenAI ID is now `gpt-5.4`) |
+| `astra` | `gpt-6.3-astra` |
+| `sol` | `gpt-6.2-sol` |
+| `terra` | `gpt-6.1-terra` (Codex CLI >= 0.159.0) |
+| `luna` | `gpt-6-luna` |
+| `"5.5"` | `gpt-5.5` (retired from Codex for ChatGPT sign-in, 2026-10-14) |
+| `"5.4"` | `gpt-5.4-codex` (bills as `gpt-5.4`; retired for ChatGPT sign-in, 2026-08-31) |
 | `"5.4-mini"` | `gpt-5.4-mini` |
 | `"5.3"` | `gpt-5.3-codex` |
 | `"5.2"` | `gpt-5.2-codex` |
@@ -844,21 +850,28 @@ Short aliases for Codex model names (defined in `models.py:CODEX_MODEL_ALIASES`)
 | `"5"` | `gpt-5-codex` |
 | `"5-mini"` | `gpt-5-codex-mini` |
 
-Use in YAML: `model: "5.5"` instead of `model: "gpt-5.5"`.
+Use in YAML: `model: sol` instead of `model: "gpt-6.2-sol"`. Family aliases move
+to the newest model of the family; pin the full ID to stay on one version.
 
-**Pricing per million tokens** (defined in `runners.py:_DEFAULT_CODEX_PRICING_RAW`):
+**Pricing per million tokens** (defined in `runners.py:_DEFAULT_CODEX_PRICING_RAW`,
+OpenAI standard tier, 2026-12-27):
 
 | Model | Input | Cached Input | Output |
 |-------|-------|--------------|--------|
+| `gpt-6.3-astra` / `gpt-6.2-astra` | $8.00 | $0.40 | $40.00 |
+| `gpt-6.2-sol` / `gpt-6.1-sol` | $2.00 | $0.10 | $10.00 |
+| `gpt-6.1-terra` | $1.00 | $0.05 | $5.00 |
+| `gpt-6-luna` | $0.10 | $0.01 | $0.50 |
 | `gpt-5.5` | $5.00 | $0.50 | $30.00 |
-| `gpt-5.4` (and `gpt-5.4-codex` via alias) | $2.50 | $0.25 | $15.00 |
+| `gpt-5.4` (and `gpt-5.4-codex`) | $2.50 | $0.25 | $15.00 |
 | `gpt-5.4-mini` | $0.75 | $0.075 | $4.50 |
 | `gpt-5.3-codex` | $1.75 | $0.175 | $14.00 |
 | `default` (fallback for any other model) | $2.00 | $0.50 | $8.00 |
 
-Override per-model with `MAESTRO_CODEX_PRICING_JSON`. Prompts > 272K input
-tokens are billed at 2× input / 1.5× output by OpenAI for the full session;
-override the table if your workloads regularly exceed that threshold.
+Full table (GPT-6 Astra/Sol, GPT-5.6, 5.4-nano, 5.2, 5.1) in `docs/MODELS.md`.
+Override per-model with `MAESTRO_CODEX_PRICING_JSON`. Requests above 272K input
+tokens bill at 2× input / 1.5× output on GPT-6.x, 5.6, 5.5 and 5.4; override
+the table if your workloads regularly exceed that threshold.
 
 ## Gemini Model Aliases
 
@@ -1225,7 +1238,7 @@ All other variables must be explicitly set via `defaults.env` or `task.env`.
 - `model: "auto"` on engine tasks — triggers semantic model routing via `routing.py`; resolves to concrete model based on task complexity score (tags, prompt length, deps, context mode, judge presence)
 - `auto_routed_model` field on TaskResult: the model selected by auto-routing
 - `model_routed` event: task_id, engine, requested, resolved, complexity_score, historical_runs — emitted from runners.py via event_callback when `model: auto` resolves
-- Routing tier tables per engine: claude (haiku/sonnet/opus), codex (5-mini/5.4/5.4), gemini (flash-lite/flash/pro), copilot (haiku/sonnet/opus), qwen (coder-turbo/coder/max), ollama (phi3/llama3/mixtral), llama (llama-3.2-3b/llama-3-8b/codellama-13b)
+- Routing tier tables per engine: claude (haiku/sonnet/opus), codex (luna/sol/astra), gemini (flash-lite/flash/pro), copilot (haiku/sonnet/opus), qwen (coder-turbo/coder/max), ollama (phi3/llama3/mixtral), llama (llama-3.2-3b/llama-3-8b/codellama-13b)
 - Tag signals for routing: `security`/`architecture`/`critical`/`audit` → high tier (+0.4), `trivial`/`typo`/`config`/`docs` → low tier (-0.3), `review`/`qa`/`refactor`/`complex` → medium boost (+0.2)
 - `retry_strategy` field on TaskSpec: `Literal["constant", "linear", "exponential"]` — controls how `retry_delay_sec` scales with attempt number; `constant` (default), `linear` (base × attempt), `exponential` (base × 2^attempt)
 - `circuit_breaker:` block on TaskSpec — `CircuitBreakerSpec(max_failures: int, reset_after_sec: float)`; trips after N consecutive failures, auto-resets after cooldown; `circuit_breaker_tripped` event emitted; E050 validation

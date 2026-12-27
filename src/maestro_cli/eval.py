@@ -12,7 +12,7 @@ import yaml
 from .diff import load_run_manifest
 from .errors import E001, E012, E018, E020, PlanValidationError
 from .loader import _to_judge_spec, _to_str_list
-from .models import CLAUDE_MODELS, JUDGE_PRESETS, JudgeResult, JudgeSpec
+from .models import CLAUDE_MODEL_ID_PREFIX, CLAUDE_MODELS, JUDGE_PRESETS, JudgeResult, JudgeSpec
 
 _DEFAULT_TASK_PATTERNS = ["*"]
 _DEFAULT_TIMEOUT_SEC = 45
@@ -135,7 +135,7 @@ def _build_judge_spec(judge_data: dict[str, Any], field_name: str = "judge") -> 
 
 
 def _collect_judge_warnings(judge: JudgeSpec, field_name: str, warnings: list[str]) -> None:
-    if judge.model not in CLAUDE_MODELS:
+    if judge.model not in CLAUDE_MODELS and not judge.model.startswith(CLAUDE_MODEL_ID_PREFIX):
         warnings.append(
             f"{field_name}.model '{judge.model}' is not in known Claude models: "
             f"{sorted(CLAUDE_MODELS)}"

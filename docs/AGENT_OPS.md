@@ -158,9 +158,9 @@ Local/free tasks?
 
 | Tier | Claude | Codex | Gemini | Copilot | Qwen | Ollama | Llama |
 |------|--------|-------|--------|---------|------|--------|-------|
-| Cheap | haiku | 5-mini / 5.4-mini | flash-lite | haiku | coder-turbo | phi3 | — |
-| Standard | sonnet | 5.4@medium | flash | sonnet | coder | llama3 | llama3 |
-| Powerful | opus@xhigh | 5.5@xhigh | pro | opus | max | mixtral | codellama |
+| Cheap | haiku | luna | flash-lite | haiku | coder-turbo | phi3 | — |
+| Standard | sonnet | sol@medium | flash | sonnet | coder | llama3 | llama3 |
+| Powerful | opus@xhigh | astra@xhigh | pro | opus | max | mixtral | codellama |
 
 `opus` resolves to Claude Opus 4.7 since 2026-04. The recommended starting
 point for Opus 4.7 coding/agentic work is `xhigh` effort (per Anthropic's
@@ -374,7 +374,7 @@ Each retry bumps to the next model tier. Start cheap, escalate on failure.
 ```yaml
 engine: claude
 fallback_engine: codex
-fallback_model: "5.4"
+fallback_model: sol
 ```
 
 Triggers on infrastructure failures ONLY (CLI missing, API down, rate limits).
