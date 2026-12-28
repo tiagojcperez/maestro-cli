@@ -24,7 +24,7 @@ reporting an issue, in case the problem is already fixed.
 Please report security vulnerabilities **privately** through GitHub's private
 vulnerability reporting (Security Advisories):
 
-- https://github.com/tiagojcperez/maestro-cli/security/advisories
+- https://github.com/driftfork/driftfork/security/advisories
 
 Click **"Report a vulnerability"** to open a private advisory. This keeps the
 report confidential while it is being assessed and fixed.

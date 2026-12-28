@@ -41,7 +41,7 @@ is officially representing the project in public spaces.
 
 Instances of unacceptable behavior may be reported privately to the project
 maintainers through the repository at
-<https://github.com/tiagojcperez/maestro-cli> (for example, via a private
+<https://github.com/driftfork/driftfork> (for example, via a private
 GitHub report). Do not use public issues to report a Code of Conduct concern.
 All reports will be reviewed and investigated promptly and fairly, and the
 privacy and security of the reporter will be respected.

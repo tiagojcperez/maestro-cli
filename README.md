@@ -11,9 +11,9 @@
 
 # Maestro CLI
 
-[![CI](https://github.com/tiagojcperez/maestro-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/tiagojcperez/maestro-cli/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/tiagojcperez/maestro-cli/branch/main/graph/badge.svg)](https://codecov.io/gh/tiagojcperez/maestro-cli)
-[![Coverage Status](https://coveralls.io/repos/github/tiagojcperez/maestro-cli/badge.svg?branch=main)](https://coveralls.io/github/tiagojcperez/maestro-cli?branch=main)
+[![CI](https://github.com/driftfork/driftfork/actions/workflows/ci.yml/badge.svg)](https://github.com/driftfork/driftfork/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/driftfork/driftfork/branch/main/graph/badge.svg)](https://codecov.io/gh/driftfork/driftfork)
+[![Coverage Status](https://coveralls.io/repos/github/driftfork/driftfork/badge.svg?branch=main)](https://coveralls.io/github/driftfork/driftfork?branch=main)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=tiagojcperez_maestro-cli&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=tiagojcperez_maestro-cli)
 [![PyPI](https://img.shields.io/pypi/v/maestro-ai-cli.svg)](https://pypi.org/project/maestro-ai-cli/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -92,8 +92,8 @@ The package installs as `maestro-ai-cli`; the command is `maestro` and the Pytho
 import is `maestro_cli`. For development, install from source instead:
 
 ```bash
-git clone https://github.com/tiagojcperez/maestro-cli.git
-cd maestro-cli && pip install -e ".[live,web,tui,agui,mcp,otel]"
+git clone https://github.com/driftfork/driftfork.git
+cd driftfork && pip install -e ".[live,web,tui,agui,mcp,otel]"
 ```
 
 Requires Python >= 3.11 and at least one engine CLI on PATH (`codex`, `claude`, `gemini`, `copilot`, `qwen`, `ollama`, `llama`).
