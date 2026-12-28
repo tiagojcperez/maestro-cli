@@ -13,6 +13,13 @@ v1 compatibility contract is defined in [VERSIONING.md](docs/VERSIONING.md) and
 
 ---
 
+## [2.5.11] — 2026-12-28
+
+One fix for `maestro replan` on Windows.
+
+### Fixed
+- **`maestro replan` no longer leaves a folder behind for each candidate plan.** Replan writes every candidate to its own `maestro-replan-*` scratch folder in the system temp folder and opens that plan's SQLite memory store there. The connection stayed open until the process exited, and on Windows an open database file cannot be deleted, so the cleanup failed without a message and left one folder per candidate. Both replan paths (single attempt and multi-variant search) now close the memory connections before they delete their scratch folders.
+
 ## [2.5.10] — 2026-12-27
 
 Two fixes to `allowed_tools` on Claude tasks, both found by dry-running a read-only plan. The second was confirmed with a real `claude` run.
