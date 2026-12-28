@@ -46,5 +46,5 @@ Badge: copy the ready-made markdown from Codacy (Settings → Badges) — it emb
 your project UUID — and paste it into the README badge block. It looks like:
 
 ```markdown
-[![Codacy Badge](https://app.codacy.com/project/badge/Grade/REPLACE_WITH_YOUR_UUID)](https://app.codacy.com/gh/tiagojcperez/maestro-cli/dashboard)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/REPLACE_WITH_YOUR_UUID)](https://app.codacy.com/gh/driftfork/driftfork/dashboard)
 ```

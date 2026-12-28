@@ -35,10 +35,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tiagojcperez/maestro-cli"
-Repository = "https://github.com/tiagojcperez/maestro-cli"
-Issues = "https://github.com/tiagojcperez/maestro-cli/issues"
-Changelog = "https://github.com/tiagojcperez/maestro-cli/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/driftfork/driftfork"
+Repository = "https://github.com/driftfork/driftfork"
+Issues = "https://github.com/driftfork/driftfork/issues"
+Changelog = "https://github.com/driftfork/driftfork/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 live = [

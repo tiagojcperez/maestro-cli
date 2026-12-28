@@ -16,8 +16,8 @@ a stub that points back here.)
 
 ```bash
 # Clone the repository
-git clone https://github.com/tiagojcperez/maestro-cli.git
-cd maestro-cli
+git clone https://github.com/driftfork/driftfork.git
+cd driftfork
 
 # Install in editable mode (CLI only -- PyYAML is the single runtime dependency)
 pip install -e .
