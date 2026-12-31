@@ -16,30 +16,30 @@
 # ecosystem picks it up — see .github/dependabot.yml.
 
 # --- test + type-check tooling ---
-pytest==9.0.3
+pytest==9.2.0
 pytest-cov==7.1.0
 # Starlette's TestClient (tests/test_web_*.py) needs httpx. mcp 1.x pulled it in
 # transitively; mcp 2.x does not (it uses httpx2), so it is a test dep now.
 httpx==0.29.0
-coverage==7.13.5
+coverage==7.18.1
 # mypy pinned to the version the codebase is verified against; newer releases
 # change unused-ignore / attribute checks and flag churn unrelated to the code.
-mypy==1.19.1
-types-PyYAML==6.0.12.20250915
+mypy==2.5.0
+types-PyYAML==6.0.12.20261226
 
 # --- release tooling (publish.yml) ---
-build==1.5.0
-twine==6.2.0
+build==1.6.1
+twine==7.0.0
 
 # --- runtime dependency ---
-PyYAML==6.0.3
+PyYAML==6.0.5
 
 # --- optional extras (top-level packages of [live,web,tui,agui,mcp,otel]) ---
-rich==14.2.0
-textual==8.0.2
-fastapi==0.115.12
-uvicorn==0.34.0
-ag-ui-protocol==0.1.19
+rich==15.0.0
+textual==8.2.8
+fastapi==0.169.1
+uvicorn==0.58.0
+ag-ui-protocol==1.0.0
 mcp==2.4.1
 opentelemetry-api==1.46.2
 opentelemetry-sdk==1.46.2
